@@ -14,6 +14,7 @@ var settings: Dictionary = {
 	"sfx_vol": 0.80,
 	"haptics": true,
 	"graphics_quality": "high", # low | medium | high
+	"ui_scale": 1.0,
 	"active_slot": 1,
 }
 
@@ -175,3 +176,5 @@ func apply_settings() -> void:
 	AudioManager.set_bus_volume("Ambience", float(settings.get("ambience_vol", 0.35)))
 	AudioManager.set_bus_volume("SFX", float(settings.get("sfx_vol", 0.80)))
 	AudioManager.haptics_enabled = bool(settings.get("haptics", true))
+	if UIScale != null:
+		UIScale.set_user_scale(float(settings.get("ui_scale", 1.0)))

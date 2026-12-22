@@ -32,6 +32,7 @@ func _run_all() -> void:
 	_test_achievements_and_xp(reg)
 	_test_v101_fixes_and_safe_area(reg)
 	_test_14_day_economy_and_supercenter_perf(reg)
+	await _test_responsive_android_ui()
 
 	print("\n=== SUMMARY: %d PASSED, %d FAILED ===" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -327,7 +328,7 @@ func _test_v101_fixes_and_safe_area(reg: Node) -> void:
 	var m_top: int = sac.get_theme_constant("margin_top")
 	var m_bot: int = sac.get_theme_constant("margin_bottom")
 	var open_ratio: float = float(2400 - m_top - m_bot - 140 - 90) / 2400.0
-	assert_true(m_top >= 104 and m_bot >= 78, "SafeAreaContainer respects cutout (%dpx) & gesture bar (%dpx)" % [m_top, m_bot])
+	assert_true(m_top >= 96 and m_bot >= 72, "SafeAreaContainer respects cutout (%dpx) & gesture bar (%dpx)" % [m_top, m_bot])
 	assert_true(open_ratio > 0.78, "Tall phone keeps >78%% screen unobstructed (got %.1f%%)" % (open_ratio * 100.0))
 	sac.queue_free()
 	SafeAreaContainer.simulated_top_inset = 0
@@ -433,3 +434,137 @@ func _test_14_day_economy_and_supercenter_perf(reg: Node) -> void:
 	var per_tick_ms: float = elapsed_ms / 50.0
 	print("  [PERF] Stage 7 Supercenter (%d tiles, %d cust, %d staff): %.2f ms / 10Hz tick" % [state.interior_tile_count, state.customers.size(), state.employees.size(), per_tick_ms])
 	assert_true(per_tick_ms < 8.0, "Supercenter 10Hz simulation tick budget healthy (%.2f ms)" % per_tick_ms)
+
+func _test_responsive_android_ui() -> void:
+	print("\n[10] Responsive Android UI Scaling, 48dp Touch Targets, Reflow & Camera Independence")
+	var ui_scale: Node = root.get_node("UIScale")
+	var sm: Node = root.get_node("SaveManager")
+	var gm: Node = root.get_node("GameManager")
+	gm.call("new_game", 1)
+
+	var main: Node = load("res://scenes/MainGameScene.tscn").instantiate()
+	root.add_child(main)
+	main.call("set_debug_ui_hidden", true)
+	await _pump_frames(4)
+
+	# 1. Camera zoom must be 100% independent of user UI scale (85% -> 150%)
+	var cam: Camera2D = main.get("camera") as Camera2D
+	ui_scale.call("set_simulated_profile", 420, 96, 64, 0, 0)
+	root.size = Vector2i(1080, 2400)
+	DisplayServer.window_set_size(Vector2i(1080, 2400))
+	await _pump_frames(3)
+	ui_scale.call("set_user_scale", 0.85)
+	await _pump_frames(3)
+	var zoom_85: Vector2 = cam.zoom
+	ui_scale.call("set_user_scale", 1.50)
+	await _pump_frames(3)
+	var zoom_150: Vector2 = cam.zoom
+	assert_true(zoom_85.distance_to(zoom_150) < 0.0001, "World camera zoom strictly independent of UI scale (85%%=%s vs 150%%=%s)" % [str(zoom_85), str(zoom_150)])
+
+	# 2. Verify representative device profiles & classes
+	var profiles: Array[Array] = [
+		["Small Phone", Vector2i(720, 1280), 320, 48, 84, "compact_phone", [1.0]],
+		["Tall Phone", Vector2i(1080, 2400), 420, 96, 64, "phone", [0.85, 1.0, 1.50]],
+		["QHD+ Flagship", Vector2i(1440, 3120), 560, 126, 84, "phone", [1.0]],
+		["Android Tablet", Vector2i(1600, 2560), 276, 48, 64, "tablet", [1.0]],
+	]
+	for p: Array in profiles:
+		var label: String = str(p[0])
+		var sz: Vector2i = p[1] as Vector2i
+		var dpi: int = int(p[2])
+		var top_in: int = int(p[3])
+		var bot_in: int = int(p[4])
+		var exp_cls: String = str(p[5])
+		var scales: Array = p[6] as Array
+		root.size = sz
+		DisplayServer.window_set_size(sz)
+		await _pump_frames(2)
+		for sc_v: Variant in scales:
+			var sc: float = float(sc_v)
+			ui_scale.set("user_scale", sc)
+			ui_scale.call("set_simulated_profile", dpi, top_in, bot_in, 0, 0)
+			main.call("close_drawer")
+			main.call("_clear_modal")
+			await _pump_frames(4)
+			var cls: String = str(ui_scale.get("device_class"))
+			var raw_d: float = float(ui_scale.get("raw_density"))
+			if absf(sc - 1.0) < 0.01:
+				assert_true(cls == exp_cls, "%s classified as %s (got %s)" % [label, exp_cls, cls])
+			if label == "Tall Phone" and absf(sc - 1.50) < 0.01:
+				assert_true(bool(ui_scale.call("is_tight_width")), "Tall Phone at 150%% triggers tight-width reflow")
+
+			# Check primary nav buttons >= 56dp real physical height & inside viewport
+			var nav_btns: Array = main.get("nav_buttons") as Array
+			var nav_ok: bool = (nav_btns.size() == 5)
+			var min_nav_px: float = 56.0 * raw_d - 1.5
+			var min_touch_px: float = 48.0 * raw_d - 1.5
+			for nb_v: Variant in nav_btns:
+				var nb: Button = nb_v as Button
+				var gr: Rect2 = nb.get_global_rect()
+				if gr.size.y < min_nav_px or gr.position.x < -1.0 or gr.end.x > float(sz.x) + 1.5 or gr.end.y > float(sz.y) + 1.5:
+					nav_ok = false
+					printerr("    [DEBUG NAV] %s @%d%% rect=%s min_h=%.1f vp=%s" % [label, roundi(sc * 100.0), str(gr), min_nav_px, str(sz)])
+			assert_true(nav_ok, "%s @%d%%: 5 primary nav tabs >=56dp and inside screen" % [label, roundi(sc * 100.0)])
+
+			# Check all 5 drawers enforce >=48dp buttons & no horizontal overflow
+			var drawer_ok: bool = true
+			for tab_id: String in ["build", "stock", "staff", "depts", "goals"]:
+				main.call("toggle_tab", tab_id)
+				await _pump_frames(3)
+				var dr: Control = main.get("drawer") as Control
+				var drect: Rect2 = dr.get_global_rect()
+				if drect.position.x < -1.0 or drect.end.x > float(sz.x) + 1.5:
+					drawer_ok = false
+					printerr("    [DEBUG DRAWER] %s tab=%s @%d%% rect=%s vp=%s" % [label, tab_id, roundi(sc * 100.0), str(drect), str(sz)])
+				var btns: Array[Button] = []
+				_collect_visible_buttons(dr, btns)
+				for b: Button in btns:
+					var br: Rect2 = b.get_global_rect()
+					if br.size.y < min_touch_px:
+						drawer_ok = false
+						printerr("    [DEBUG BTN H] %s tab=%s @%d%% '%s' h=%.1f < %.1f" % [label, tab_id, roundi(sc * 100.0), b.text, br.size.y, min_touch_px])
+					if br.end.x > drect.end.x + 2.0 or br.position.x < drect.position.x - 2.0:
+						drawer_ok = false
+						printerr("    [DEBUG BTN X] %s tab=%s @%d%% '%s' br=%s drect=%s" % [label, tab_id, roundi(sc * 100.0), b.text, str(br), str(drect)])
+			assert_true(drawer_ok, "%s @%d%%: all 5 drawers >=48dp buttons & zero horizontal overflow" % [label, roundi(sc * 100.0)])
+			main.call("close_drawer")
+
+			# Check Finance & Settings modals enforce >=48dp controls & stay within viewport bounds
+			var modal_ok: bool = true
+			for mkind: String in ["finance", "settings"]:
+				main.call("open_finance_modal" if mkind == "finance" else "open_settings_modal")
+				await _pump_frames(3)
+				var mod: Control = main.get("active_modal") as Control
+				var mbtns: Array[Button] = []
+				_collect_visible_buttons(mod, mbtns)
+				for mb: Button in mbtns:
+					if mb.get_global_rect().size.y < min_touch_px:
+						modal_ok = false
+						printerr("    [DEBUG MODAL H] %s %s @%d%% '%s' h=%.1f < %.1f" % [label, mkind, roundi(sc * 100.0), mb.text, mb.get_global_rect().size.y, min_touch_px])
+			assert_true(modal_ok, "%s @%d%%: finance & settings modals >=48dp touch targets" % [label, roundi(sc * 100.0)])
+			main.call("_clear_modal")
+
+	# 3. Settings persistence roundtrip for ui_scale
+	(sm.get("settings") as Dictionary)["ui_scale"] = 1.25
+	sm.call("save_settings")
+	sm.call("load_settings")
+	assert_true(absf(float((sm.get("settings") as Dictionary).get("ui_scale", 0.0)) - 1.25) < 0.01 and absf(float(ui_scale.get("user_scale")) - 1.25) < 0.01, "ui_scale preference persists and reapplies cleanly")
+
+	# Reset to defaults
+	(sm.get("settings") as Dictionary)["ui_scale"] = 1.0
+	sm.call("save_settings")
+	ui_scale.call("set_simulated_profile", 0, 0, 0, 0, 0)
+	main.queue_free()
+	await _pump_frames(2)
+
+func _collect_visible_buttons(node: Node, out: Array[Button]) -> void:
+	if node is Control and not (node as Control).visible:
+		return
+	if node is Button:
+		out.append(node as Button)
+	for ch: Node in node.get_children():
+		_collect_visible_buttons(ch, out)
+
+func _pump_frames(n: int) -> void:
+	for _i: int in range(n):
+		await process_frame

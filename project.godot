@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Shelf Life"
 config/description="Build a tiny corner store into a bustling shopping supercenter."
-config/version="1.0.1"
+config/version="1.1.0"
 run/main_scene="res://scenes/LoadingScene.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0.980392, 0.956863, 0.909804, 1)
@@ -22,6 +22,7 @@ config/icon="res://assets/branding/icon.png"
 [autoload]
 
 DataRegistry="*res://src/autoload/DataRegistry.gd"
+UIScale="*res://src/autoload/UIScale.gd"
 AudioManager="*res://src/autoload/AudioManager.gd"
 SaveManager="*res://src/autoload/SaveManager.gd"
 GodotPlayGameServices="*uid://6x4f4ijowkaj"
@@ -32,8 +33,6 @@ GameManager="*res://src/autoload/GameManager.gd"
 
 window/size/viewport_width=1080
 window/size/viewport_height=1920
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
 window/handheld/orientation=1
 
 [editor_plugins]

@@ -22,7 +22,7 @@ export PATH="$HOME/.local/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HO
 
 TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VER}"
 OUT_DIR="$REPO_ROOT/build/android"
-VERSION="${APP_VERSION:-1.0.1}"
+VERSION="${APP_VERSION:-1.1.0}"
 BUILD_MODE="${1:-all}" # debug | release | aab | all
 
 mkdir -p "$OUT_DIR"

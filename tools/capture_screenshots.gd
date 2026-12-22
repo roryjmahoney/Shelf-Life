@@ -10,8 +10,10 @@ func _init() -> void:
 
 func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
-	root.size = Vector2i(1080, 1920)
-	DisplayServer.window_set_size(Vector2i(1080, 1920))
+	root.size = Vector2i(1080, 2400)
+	DisplayServer.window_set_size(Vector2i(1080, 2400))
+	var ui_scale: Node = root.get_node("UIScale")
+	ui_scale.call("set_simulated_profile", 420, 72, 48, 0, 0)
 
 	var gm: Node = root.get_node("GameManager")
 	var reg: Node = root.get_node("DataRegistry")
@@ -19,11 +21,13 @@ func _capture() -> void:
 
 	# 1. Branded Loading Screen
 	var loading: Node = load("res://scenes/LoadingScene.tscn").instantiate()
+	loading.set("_progress", 0.62)
+	loading.set("_done", true)
 	root.add_child(loading)
-	await _wait_frames(10)
+	await _wait_frames(4)
 	_save("01_loading_brand.png")
 	loading.queue_free()
-	await _wait_frames(3)
+	await _wait_frames(2)
 
 	# 2. Fresh Tiny Corner Store (Stage 1 + gentle tutorial)
 	gm.call("new_game", 1)

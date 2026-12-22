@@ -8,7 +8,6 @@ signal world_tapped(world_pos: Vector2)
 
 const MIN_ZOOM: float = 0.38
 const MAX_ZOOM: float = 1.45
-const TAP_THRESHOLD_PX: float = 14.0
 
 var _touches: Dictionary = {} # touch_index -> screen_pos
 var _dragging: bool = false
@@ -21,12 +20,25 @@ var _target_zoom: float = 0.92
 var _tweening_focus: bool = false
 var _focus_target: Vector2 = Vector2.ZERO
 
+func _tap_threshold() -> float:
+	return float(UIScale.real_dp(10.0))
+
+func _effective_zoom(logical_z: float) -> float:
+	return logical_z * UIScale.get_world_scale_factor()
+
 func _ready() -> void:
 	enabled = true
-	zoom = Vector2(_target_zoom, _target_zoom)
+	var ez: float = _effective_zoom(_target_zoom)
+	zoom = Vector2(ez, ez)
 	limit_smoothed = true
 	# Center immediately on the starter Tiny Corner Store (27.5, 47.0)
 	position = IsoMath.grid_to_screen(27.5, 47.0)
+	get_viewport().size_changed.connect(_on_viewport_resized)
+
+func _on_viewport_resized() -> void:
+	# Re-apply density-normalized zoom on hardware resize (never triggered by user_scale alone)
+	var ez: float = _effective_zoom(_target_zoom)
+	zoom = Vector2(ez, ez)
 
 func focus_on_grid(gx: float, gy: float, target_z: float = -1.0) -> void:
 	_focus_target = IsoMath.grid_to_screen(gx, gy)
@@ -39,7 +51,8 @@ func snap_to_grid(gx: float, gy: float, z: float) -> void:
 	_velocity = Vector2.ZERO
 	position = IsoMath.grid_to_screen(gx, gy)
 	_target_zoom = clampf(z, MIN_ZOOM, MAX_ZOOM)
-	zoom = Vector2(_target_zoom, _target_zoom)
+	var ez: float = _effective_zoom(_target_zoom)
+	zoom = Vector2(ez, ez)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -67,7 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var de: InputEventScreenDrag = event as InputEventScreenDrag
 		_touches[de.index] = de.position
 		if _touches.size() == 1:
-			if de.position.distance_to(_press_pos) > TAP_THRESHOLD_PX:
+			if de.position.distance_to(_press_pos) > _tap_threshold():
 				_drag_moved = true
 			var delta: Vector2 = (de.position - _last_pos) / zoom
 			position -= delta
@@ -104,7 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dragging = false
 	elif event is InputEventMouseMotion and _dragging:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		if mm.position.distance_to(_press_pos) > TAP_THRESHOLD_PX:
+		if mm.position.distance_to(_press_pos) > _tap_threshold():
 			_drag_moved = true
 		var delta: Vector2 = (mm.position - _last_pos) / zoom
 		position -= delta
@@ -112,7 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_last_pos = mm.position
 
 func _process(delta: float) -> void:
-	zoom = zoom.lerp(Vector2(_target_zoom, _target_zoom), minf(1.0, delta * 12.0))
+	var ez: float = _effective_zoom(_target_zoom)
+	zoom = zoom.lerp(Vector2(ez, ez), minf(1.0, delta * 12.0))
 	if _tweening_focus:
 		position = position.lerp(_focus_target, minf(1.0, delta * 6.5))
 		if position.distance_to(_focus_target) < 4.0:

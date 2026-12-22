@@ -45,13 +45,14 @@
 - **Dynamic Economy & Events:** Rotate through *Weekend Rushes*, *Wholesale Flash Sales*, *Harvest Spotlights*, *Morning Bake Rushes*, *Holiday Waves*, and *Regional Shortages*, tracked in a live Financial Ledger with a 7-day Revenue vs. Profit chart.
 - **Offline Progression & Atomic Saves:** Step away and return to a simulation-based **Welcome Back Receipt** (5-minute discrete slices, 24h cap, negative clock-tamper protection). Multi-slot schema-v2 JSON saves feature SHA-256 verification and automatic `.bak` corruption recovery.
 - **34 Local Achievements (1,000 XP) & Optional Google Play Games Services v2:** Fully playable offline with custom octagonal enamel badges; seamlessly syncs achievements, 4 leaderboards, and cloud snapshots when Play Console IDs are configured.
+- **Density-Independent Responsive Android UI:** Dynamic `dp`/`sp` scaling across compact phones, tall smartphones, QHD+ flagships, and tablets (`window/stretch/mode="disabled"`), guaranteed `≥48dp` interactive targets (`60dp` primary nav bar), crisp `192×192` vector icons, Android display cutout/gesture bar insets, an optional **85%–150% UI Scale** setting with adaptive reflow, and world camera zoom decoupled from UI scale.
 - **Zero Predatory Monetization:** No forced ads, no energy timers, no artificial waiting walls.
 
 ---
 
 ## Download & Install on Android
 
-1. Download the latest **`ShelfLife-v1.0.1.apk`** from [GitHub Releases](https://github.com/roryjmahoney/Shelf-Life/releases).
+1. Download the latest **`ShelfLife-v1.1.0.apk`** from [GitHub Releases](https://github.com/roryjmahoney/Shelf-Life/releases).
 2. Transfer or open the APK on your Android device (Android 7.0 / API 24 or newer).
 3. Allow installation from your browser/files app when prompted, install, and play!
 
@@ -72,9 +73,9 @@ cd Shelf-Life
 # Install Godot 4.6.3, export templates, Android SDK 36 & debug keystore
 ./tools/setup_env.sh
 
-# Import assets & run headless automated test suite (81 checks)
+# Import assets & run automated test suite (106 checks across 4 device profiles)
 godot --headless --path . --import
-godot --headless --path . -s res://tests/run_all_tests.gd
+xvfb-run -a godot --path . -s res://tests/run_all_tests.gd
 
 # Run accelerated 21-day economy & progression simulation
 godot --headless --path . -s res://tools/simulate_economy.gd
@@ -83,9 +84,9 @@ godot --headless --path . -s res://tools/simulate_economy.gd
 ./tools/build_android.sh all
 ```
 Outputs are generated in `build/android/`:
-- `ShelfLife-v1.0.1-debug.apk`
-- `ShelfLife-v1.0.1.apk`
-- `ShelfLife-v1.0.1.aab`
+- `ShelfLife-v1.1.0-debug.apk`
+- `ShelfLife-v1.1.0.apk`
+- `ShelfLife-v1.1.0.aab`
 
 ### Regenerating Original Art & Audio
 - Brand identity & icons: `python3 tools/generate_brand_assets.py`

@@ -1030,9 +1030,10 @@ def gen_props_and_icons():
     iso_box(c, 32, 54, 18, 9, 18, 9, 20, "#D9AE73", "#BE8E54", "#996F3C", ink_w=2.4)
     save_surf(s, os.path.join(pout, "crate.png"))
 
-    # UI Icons (96x96 crisp badge icons)
+    # UI Icons (192x192 crisp vector-rendered badge icons for high-DPI Android displays)
     def icon_badge(name, bg, draw_fn):
-        s, c = new_ctx(96, 96)
+        s, c = new_ctx(192, 192)
+        c.scale(2.0, 2.0)
         rounded_rect(c, 8, 8, 80, 80, 22)
         c.set_source_rgb(*hex_rgb(bg))
         c.fill_preserve()
@@ -1171,7 +1172,8 @@ def gen_props_and_icons():
         ("secret_bargain", TERRA, "coin"),
     ]
     for aid, bg, motif in badge_specs:
-        s, c = new_ctx(96, 96)
+        s, c = new_ctx(192, 192)
+        c.scale(2.0, 2.0)
         # Octagonal retail seal badge
         c.new_path()
         for i in range(8):
