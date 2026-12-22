@@ -51,7 +51,7 @@
 
 ## Download & Install on Android
 
-1. Download the latest **`ShelfLife-v1.0.0.apk`** from [GitHub Releases](https://github.com/roryjmahoney/Shelf-Life/releases).
+1. Download the latest **`ShelfLife-v1.0.1.apk`** from [GitHub Releases](https://github.com/roryjmahoney/Shelf-Life/releases).
 2. Transfer or open the APK on your Android device (Android 7.0 / API 24 or newer).
 3. Allow installation from your browser/files app when prompted, install, and play!
 
@@ -72,17 +72,20 @@ cd Shelf-Life
 # Install Godot 4.6.3, export templates, Android SDK 36 & debug keystore
 ./tools/setup_env.sh
 
-# Import assets & run headless automated test suite (66 checks)
+# Import assets & run headless automated test suite (81 checks)
 godot --headless --path . --import
 godot --headless --path . -s res://tests/run_all_tests.gd
+
+# Run accelerated 21-day economy & progression simulation
+godot --headless --path . -s res://tools/simulate_economy.gd
 
 # Build signed Android APK & App Bundle (AAB)
 ./tools/build_android.sh all
 ```
 Outputs are generated in `build/android/`:
-- `ShelfLife-v1.0.0-debug.apk`
-- `ShelfLife-v1.0.0.apk`
-- `ShelfLife-v1.0.0.aab`
+- `ShelfLife-v1.0.1-debug.apk`
+- `ShelfLife-v1.0.1.apk`
+- `ShelfLife-v1.0.1.aab`
 
 ### Regenerating Original Art & Audio
 - Brand identity & icons: `python3 tools/generate_brand_assets.py`

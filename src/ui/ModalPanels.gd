@@ -322,6 +322,147 @@ static func build_cloud_conflict_modal(local_summary: String, cloud_summary: Str
 	v.add_child(row)
 	return overlay
 
+static func build_debug_inspector_modal(on_close: Callable, on_refresh: Callable) -> Control:
+	var state: StoreState = GameManager.state
+	var overlay: ColorRect = _make_backdrop()
+	var card: PanelContainer = _make_card(overlay, 0.06, 0.94, 0.11, 0.89)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.add_child(scroll)
+
+	var v: VBoxContainer = VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 10)
+	scroll.add_child(v)
+
+	v.add_child(_modal_header("Dev Inspector (Debug Build)", on_close))
+
+	# Performance metrics
+	var perf_head: Label = Label.new()
+	perf_head.text = "Performance"
+	perf_head.add_theme_font_size_override("font_size", 22)
+	perf_head.add_theme_color_override("font_color", ThemeBuilder.AWNING_TERRA)
+	v.add_child(perf_head)
+	v.add_child(_kv_row("FPS", "%d" % Engine.get_frames_per_second(), ThemeBuilder.FRESH_LEAF))
+	v.add_child(_kv_row("Active Customers", "%d" % state.customers.size(), ThemeBuilder.ESPRESSO_INK))
+	v.add_child(_kv_row("Employees / Fixtures", "%d staff / %d fixtures" % [state.employees.size(), state.fixtures.size()], ThemeBuilder.ESPRESSO_INK))
+	v.add_child(_kv_row("Store Footprint", "%d shop / %d backroom" % [state.interior_tile_count, state.backroom_tile_count], ThemeBuilder.DAIRY_COBALT))
+
+	v.add_child(HSeparator.new())
+
+	# Economy bottlenecks
+	var econ_head: Label = Label.new()
+	econ_head.text = "Economy Bottlenecks"
+	econ_head.add_theme_font_size_override("font_size", 22)
+	econ_head.add_theme_color_override("font_color", ThemeBuilder.AWNING_TERRA)
+	v.add_child(econ_head)
+	var queued_count: int = 0
+	for c: Dictionary in state.customers:
+		if str(c.get("state", "")) == "queuing":
+			queued_count += 1
+	var empty_shelves: int = 0
+	for f: Dictionary in state.fixtures:
+		if str(f.get("product_id", "")) != "" and int(f.get("stock", 0)) == 0:
+			empty_shelves += 1
+	var wages_day: float = GameManager.econ.get_daily_wages(state, DataRegistry.roles)
+	var util_day: float = GameManager.econ.get_daily_utilities(state, DataRegistry.fixtures)
+	v.add_child(_kv_row("Daily Revenue / COGS", "%s / %s" % [ThemeBuilder.fmt_money(state.day_revenue), ThemeBuilder.fmt_money(state.day_cogs)], ThemeBuilder.FRESH_LEAF))
+	v.add_child(_kv_row("Wages / Utilities (day)", "%s / %s" % [ThemeBuilder.fmt_money(wages_day), ThemeBuilder.fmt_money(util_day)], ThemeBuilder.UMBER_MUTED))
+	v.add_child(_kv_row("Queued Shoppers", "%d" % queued_count, ThemeBuilder.AWNING_TERRA if queued_count >= 5 else ThemeBuilder.ESPRESSO_INK))
+	v.add_child(_kv_row("Empty Shelves", "%d" % empty_shelves, ThemeBuilder.AWNING_TERRA if empty_shelves > 0 else ThemeBuilder.FRESH_LEAF))
+	v.add_child(_kv_row("Reputation", "%.2f / 5.0" % state.reputation, ThemeBuilder.MUSTARD_DARK))
+
+	v.add_child(HSeparator.new())
+
+	# Save inspection
+	var save_head: Label = Label.new()
+	save_head.text = "Save Inspection"
+	save_head.add_theme_font_size_override("font_size", 22)
+	save_head.add_theme_color_override("font_color", ThemeBuilder.AWNING_TERRA)
+	v.add_child(save_head)
+	var sp: String = SaveManager.slot_path(SaveManager.active_slot)
+	var bp: String = SaveManager.slot_bak_path(SaveManager.active_slot)
+	var fbytes: int = 0
+	var sha_pref: String = "none"
+	if FileAccess.file_exists(sp):
+		var raw_bytes: PackedByteArray = FileAccess.get_file_as_bytes(sp)
+		fbytes = raw_bytes.size()
+		var parsed: Variant = JSON.parse_string(raw_bytes.get_string_from_utf8())
+		if parsed is Dictionary:
+			sha_pref = str((parsed as Dictionary).get("sha256", "")).left(12)
+	v.add_child(_kv_row("Active Slot", "slot_%d.json (%d B)" % [SaveManager.active_slot, fbytes], ThemeBuilder.ESPRESSO_INK))
+	v.add_child(_kv_row("Schema / SHA-256", "v%d • %s..." % [StoreState.SCHEMA_VERSION, sha_pref], ThemeBuilder.DAIRY_COBALT))
+	v.add_child(_kv_row("Backup (.bak)", "Present" if FileAccess.file_exists(bp) else "Missing", ThemeBuilder.FRESH_LEAF if FileAccess.file_exists(bp) else ThemeBuilder.UMBER_MUTED))
+
+	v.add_child(HSeparator.new())
+
+	# Testing actions
+	var act_grid: GridContainer = GridContainer.new()
+	act_grid.columns = 2
+	act_grid.add_theme_constant_override("h_separation", 8)
+	act_grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(act_grid)
+
+	var b_dept: Button = Button.new()
+	b_dept.text = "Unlock Next Dept"
+	b_dept.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(b_dept, ThemeBuilder.PLUM_SPECIAL, ThemeBuilder.PAPER_CREAM, 10, 3)
+	b_dept.pressed.connect(func() -> void:
+		for dd: Dictionary in DataRegistry.departments_list:
+			var did: String = str(dd.get("id", ""))
+			if not state.unlocked_departments.has(did):
+				var prev_cash: float = state.cash
+				state.cash = maxf(state.cash, float(dd.get("unlock_cost", 0.0)))
+				GameManager.action_unlock_department(did)
+				state.cash = prev_cash
+				break
+		on_refresh.call()
+		on_close.call()
+	)
+	act_grid.add_child(b_dept)
+
+	var b_day: Button = Button.new()
+	b_day.text = "Sim +1 Day (240s)"
+	b_day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(b_day, ThemeBuilder.DAIRY_COBALT, ThemeBuilder.PAPER_CREAM, 10, 3)
+	b_day.pressed.connect(func() -> void:
+		for _i: int in range(2400):
+			GameManager.step_simulation(0.1)
+		on_refresh.call()
+		on_close.call()
+	)
+	act_grid.add_child(b_day)
+
+	var b_stock: Button = Button.new()
+	b_stock.text = "Restock All Free"
+	b_stock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(b_stock, ThemeBuilder.FRESH_LEAF, ThemeBuilder.PAPER_CREAM, 10, 3)
+	b_stock.pressed.connect(func() -> void:
+		for f: Dictionary in state.fixtures:
+			var pid: String = str(f.get("product_id", ""))
+			if pid != "":
+				f["stock"] = int(f.get("max_stock", 24))
+				f["freshness"] = 1.0
+				state.backroom_stock[pid] = maxi(int(state.backroom_stock.get(pid, 0)), 30)
+		GameManager.state_changed.emit()
+		on_refresh.call()
+		on_close.call()
+	)
+	act_grid.add_child(b_stock)
+
+	var b_ev: Button = Button.new()
+	b_ev.text = "Trigger Event"
+	b_ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(b_ev, ThemeBuilder.MUSTARD_TAG, ThemeBuilder.ESPRESSO_INK, 10, 3)
+	b_ev.pressed.connect(func() -> void:
+		GameManager.events.trigger_random_event(state, DataRegistry.events_list)
+		on_refresh.call()
+		on_close.call()
+	)
+	act_grid.add_child(b_ev)
+	return overlay
+
 static func _make_backdrop() -> ColorRect:
 	var bg: ColorRect = ColorRect.new()
 	bg.theme = ThemeBuilder.build_theme()

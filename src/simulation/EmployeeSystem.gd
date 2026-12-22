@@ -136,27 +136,56 @@ func _move_along_path(e: Dictionary, spd: float, dt: float) -> bool:
 	e["y"] = cy + (dy / dist) * step
 	return false
 
+func _is_working_adjacent(state: StoreState, cur: Vector2i, fix_pos: Vector2i) -> bool:
+	if cur == fix_pos:
+		return true
+	if absi(cur.x - fix_pos.x) + absi(cur.y - fix_pos.y) == 1:
+		return NavigationSystem.can_traverse_edge(state, fix_pos.x, fix_pos.y, cur.x, cur.y, true)
+	return false
+
 func _tick_cashier(e: Dictionary, state: StoreState, eff_dt: float, grid: GridSystem, nav: NavigationSystem, cust_sys: CustomerSystem, econ: EconomySystem, fixture_defs: Dictionary) -> void:
-	# Find checkout with longest queue (prefer non-self-service)
+	# Sticky lane assignment while queue has shoppers; otherwise spread cashiers across busy lanes
 	var best_co: Dictionary = {}
-	var best_q: int = 0
-	for f: Dictionary in state.fixtures:
-		var fdef: Dictionary = fixture_defs.get(str(f.get("def_id", "")), {})
-		if str(fdef.get("category", "")) != "checkout" or bool(fdef.get("self_service", false)):
-			continue
-		var qlen: int = (f.get("queue_ids", []) as Array).size()
-		if qlen > best_q:
-			best_q = qlen
-			best_co = f
+	var cur_tid: int = int(e.get("target_id", -1))
+	if cur_tid >= 0:
+		var cur_co: Dictionary = state.get_fixture_by_id(cur_tid)
+		if not cur_co.is_empty():
+			var cfdef: Dictionary = fixture_defs.get(str(cur_co.get("def_id", "")), {})
+			if str(cfdef.get("category", "")) == "checkout" and not bool(cfdef.get("self_service", false)) and (cur_co.get("queue_ids", []) as Array).size() > 0:
+				best_co = cur_co
+
 	if best_co.is_empty():
+		var best_score: int = -9999
+		var my_id: int = int(e.get("id", -1))
+		for f: Dictionary in state.fixtures:
+			var fdef: Dictionary = fixture_defs.get(str(f.get("def_id", "")), {})
+			if str(fdef.get("category", "")) != "checkout" or bool(fdef.get("self_service", false)):
+				continue
+			var qlen: int = (f.get("queue_ids", []) as Array).size()
+			if qlen <= 0:
+				continue
+			var fid: int = int(f.get("id", -1))
+			var other_assigned: int = 0
+			for other: Dictionary in state.employees:
+				if int(other.get("id", -1)) != my_id and str(other.get("role", "")) == "cashier" and int(other.get("target_id", -1)) == fid:
+					other_assigned += 1
+			var score: int = qlen - 2 * other_assigned
+			if score > best_score:
+				best_score = score
+				best_co = f
+
+	if best_co.is_empty():
+		e["target_id"] = -1
+		e["task"] = "idle"
 		return
 	var target_id: int = int(best_co.get("id", -1))
-	var aisle: Vector2i = nav.find_adjacent_aisle_tile(state, grid, Vector2i(int(best_co.get("x", 26)), int(best_co.get("y", 49))), true)
+	e["target_id"] = target_id
+	var co_pos: Vector2i = Vector2i(int(best_co.get("x", 26)), int(best_co.get("y", 49)))
 	var cur: Vector2i = Vector2i(int(round(float(e["x"]))), int(round(float(e["y"]))))
-	if cur != aisle:
+	if not _is_working_adjacent(state, cur, co_pos):
+		var aisle: Vector2i = nav.find_adjacent_aisle_tile(state, grid, co_pos, true)
 		e["path"] = _ser(nav.find_path(state, grid, cur, aisle, true))
 		e["task"] = "walking"
-		e["target_id"] = target_id
 		return
 	e["task"] = "checkout"
 	var fdef: Dictionary = fixture_defs.get(str(best_co.get("def_id", "")), {})
@@ -169,15 +198,27 @@ func _tick_cashier(e: Dictionary, state: StoreState, eff_dt: float, grid: GridSy
 		e["work_timer"] = t
 
 func _tick_stocker(e: Dictionary, state: StoreState, eff_dt: float, grid: GridSystem, nav: NavigationSystem, inv: InventorySystem, fixture_defs: Dictionary) -> void:
-	var low_fix: Dictionary = inv.get_lowest_stock_fixture(state)
+	var low_fix: Dictionary = {}
+	var cur_fid: int = int(e.get("target_id", -1))
+	if cur_fid >= 0:
+		var cand: Dictionary = state.get_fixture_by_id(cur_fid)
+		if not cand.is_empty():
+			var cpid: String = str(cand.get("product_id", ""))
+			if int(cand.get("stock", 0)) < int(cand.get("max_stock", 0)) and cpid != "" and int(state.backroom_stock.get(cpid, 0)) > 0:
+				low_fix = cand
 	if low_fix.is_empty():
+		low_fix = inv.get_lowest_stock_fixture(state)
+	if low_fix.is_empty():
+		e["target_id"] = -1
 		e["carrying"] = ""
 		e["task"] = "idle"
 		return
 	var fid: int = int(low_fix.get("id", -1))
-	var aisle: Vector2i = nav.find_adjacent_aisle_tile(state, grid, Vector2i(int(low_fix.get("x", 27)), int(low_fix.get("y", 47))), true)
+	e["target_id"] = fid
+	var fix_pos: Vector2i = Vector2i(int(low_fix.get("x", 27)), int(low_fix.get("y", 47)))
 	var cur: Vector2i = Vector2i(int(round(float(e["x"]))), int(round(float(e["y"]))))
-	if cur != aisle:
+	if not _is_working_adjacent(state, cur, fix_pos):
+		var aisle: Vector2i = nav.find_adjacent_aisle_tile(state, grid, fix_pos, true)
 		e["carrying"] = "box"
 		e["task"] = "restocking"
 		e["path"] = _ser(nav.find_path(state, grid, cur, aisle, true))
@@ -185,8 +226,9 @@ func _tick_stocker(e: Dictionary, state: StoreState, eff_dt: float, grid: GridSy
 	var t: float = float(e.get("work_timer", 0.0)) + eff_dt
 	if t >= 0.85:
 		e["work_timer"] = 0.0
-		inv.restock_fixture(state, fid, 16)
+		inv.restock_fixture(state, fid, 20)
 		e["carrying"] = ""
+		e["target_id"] = -1
 	else:
 		e["work_timer"] = t
 

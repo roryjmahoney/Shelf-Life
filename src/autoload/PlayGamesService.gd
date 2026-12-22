@@ -135,12 +135,84 @@ func load_cloud_snapshot() -> void:
 		return
 	_snap_client.call("load_game", "shelflife_main", false)
 
+var pending_conflict_cloud_data: Dictionary = {}
+
 func _on_cloud_loaded(snap: Variant) -> void:
 	if snap == null:
 		status_message.emit("No cloud snapshot found yet.")
 		return
-	status_message.emit("Cloud snapshot loaded.")
+	var data: Dictionary = extract_snapshot_dict(snap)
+	if data.is_empty():
+		status_message.emit("Cloud snapshot could not be parsed.")
+		return
+	if apply_cloud_dict(data):
+		status_message.emit("Cloud snapshot loaded.")
 
 func _on_cloud_conflict(conflict: Variant) -> void:
-	if conflict != null:
-		cloud_conflict_detected.emit("Local store save", "Cloud store snapshot", str(conflict.get("conflict_id")))
+	if conflict == null:
+		return
+	var server_snap: Variant = null
+	var conflict_id: String = ""
+	if conflict is Dictionary:
+		server_snap = (conflict as Dictionary).get("server_snapshot", null)
+		conflict_id = str((conflict as Dictionary).get("conflict_id", ""))
+	else:
+		server_snap = conflict.get("server_snapshot")
+		conflict_id = str(conflict.get("conflict_id"))
+	pending_conflict_cloud_data = extract_snapshot_dict(server_snap)
+	var local_sum: String = "Local store save"
+	if GameManager != null and GameManager.state != null:
+		local_sum = "Day %d • %s" % [GameManager.state.day_number, ThemeBuilder.fmt_money(GameManager.state.cash)]
+	var cloud_sum: String = "Cloud store snapshot"
+	if not pending_conflict_cloud_data.is_empty():
+		cloud_sum = "Day %d • %s" % [int(pending_conflict_cloud_data.get("day_number", 1)), ThemeBuilder.fmt_money(float(pending_conflict_cloud_data.get("cash", 0.0)))]
+	cloud_conflict_detected.emit(local_sum, cloud_sum, conflict_id)
+
+func extract_snapshot_dict(snap: Variant) -> Dictionary:
+	if snap == null:
+		return {}
+	var raw_content: Variant = null
+	if snap is Dictionary:
+		raw_content = (snap as Dictionary).get("content", null)
+	elif snap is Object:
+		raw_content = snap.get("content")
+	var json_str: String = ""
+	if raw_content is PackedByteArray:
+		json_str = (raw_content as PackedByteArray).get_string_from_utf8()
+	elif raw_content is Array:
+		var arr: Array = raw_content as Array
+		var bytes: PackedByteArray = PackedByteArray()
+		bytes.resize(arr.size())
+		for i: int in range(arr.size()):
+			bytes[i] = int(arr[i]) & 0xFF
+		json_str = bytes.get_string_from_utf8()
+	elif raw_content is String:
+		json_str = str(raw_content)
+	if json_str == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(json_str)
+	if not (parsed is Dictionary):
+		return {}
+	var data: Dictionary = parsed as Dictionary
+	if int(data.get("schema_version", 1)) < StoreState.SCHEMA_VERSION:
+		data = SaveManager.migrate_v1_to_v2(data)
+	return data
+
+func apply_cloud_dict(data: Dictionary) -> bool:
+	if data.is_empty() or GameManager == null or GameManager.state == null:
+		return false
+	GameManager.state.from_dict(data)
+	GameManager.state.recompute_derived_metrics(DataRegistry.fixtures)
+	GameManager.nav.mark_dirty()
+	SaveManager.save_state(GameManager.state)
+	GameManager.state_changed.emit()
+	return true
+
+func resolve_conflict_use_cloud() -> bool:
+	if pending_conflict_cloud_data.is_empty():
+		return false
+	var ok: bool = apply_cloud_dict(pending_conflict_cloud_data)
+	pending_conflict_cloud_data = {}
+	if ok:
+		save_cloud_snapshot(GameManager.state)
+	return ok

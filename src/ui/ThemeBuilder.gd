@@ -106,8 +106,10 @@ static func font_body() -> Font:
 	return null
 
 static func fmt_money(val: float) -> String:
-	if absf(val) >= 1000000.0:
-		return "$%.2fM" % (val / 1000000.0)
-	if absf(val) >= 10000.0:
-		return "$%.1fK" % (val / 1000.0)
-	return "$%d" % int(round(val))
+	var sign_prefix: String = "-" if val < -0.49 else ""
+	var a: float = absf(val)
+	if a >= 1000000.0:
+		return "%s$%.2fM" % [sign_prefix, a / 1000000.0]
+	if a >= 10000.0:
+		return "%s$%.1fK" % [sign_prefix, a / 1000.0]
+	return "%s$%d" % [sign_prefix, int(round(a))]

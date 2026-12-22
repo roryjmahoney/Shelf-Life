@@ -30,6 +30,7 @@ func _run_all() -> void:
 	_test_save_migration_and_corruption()
 	_test_offline_progression_and_tamper(reg)
 	_test_achievements_and_xp(reg)
+	_test_v101_fixes_and_safe_area(reg)
 	_test_14_day_economy_and_supercenter_perf(reg)
 
 	print("\n=== SUMMARY: %d PASSED, %d FAILED ===" % [passed, failed])
@@ -255,6 +256,121 @@ func _test_achievements_and_xp(reg: Node) -> void:
 	var n: int = ach.evaluate_all(state, reg.get("achievements_list") as Array)
 	assert_true(n >= 3, "Unlocked %d achievements automatically" % n)
 	assert_true(not state.pending_gpgs_sync.is_empty(), "Pending GPGS sync queue populated for later online flush")
+
+func _test_v101_fixes_and_safe_area(reg: Node) -> void:
+	print("\n[8b] v1.0.1 Fixes: Day 1 Clock, Self-Checkout Doors, Money Format, Cloud Sync & Tall Safe Area")
+	var gm: Node = root.get_node("GameManager")
+	gm.call("new_game", 1)
+	var st_new: StoreState = gm.get("state") as StoreState
+	for _t: int in range(50):
+		gm.call("step_simulation", 0.1)
+	assert_true(st_new.day_number == 1, "Fresh game stays on Day 1 after 5.0s (got Day %d)" % st_new.day_number)
+
+	# Self-checkout leaving path must obey exterior walls / doorways
+	var grid: GridSystem = GridSystem.new(reg.get("construction") as Dictionary)
+	var nav: NavigationSystem = NavigationSystem.new()
+	var custs: CustomerSystem = CustomerSystem.new()
+	var econ: EconomySystem = EconomySystem.new()
+	var fdefs: Dictionary = reg.get("fixtures") as Dictionary
+	var pdefs: Dictionary = reg.get("products") as Dictionary
+	var st_sc: StoreState = StoreState.new()
+	grid.setup_starter_store(st_sc, fdefs)
+	st_sc.cash = 5000.0
+	grid.place_fixture_free(st_sc, "checkout_self", 25, 48, "", 0, fdefs)
+	var self_fix: Dictionary = st_sc.get_fixture_at(25, 48)
+	var c_sc: Dictionary = custs.spawn_customer(st_sc, grid, nav, pdefs, fdefs)
+	c_sc["x"] = 25.0
+	c_sc["y"] = 47.0
+	c_sc["cart_value"] = 12.5
+	c_sc["cart_items"] = 2
+	c_sc["state"] = "queuing"
+	c_sc["checkout_id"] = int(self_fix["id"])
+	c_sc["spawn_x"] = 25
+	c_sc["spawn_y"] = GridSystem.SIDEWALK_Y
+	self_fix["queue_ids"] = [int(c_sc["id"])]
+	self_fix["service_timer"] = 1.5
+	nav.rebuild_if_needed(st_sc, grid)
+	custs.tick(st_sc, 0.1, grid, nav, DepartmentSystem.new(), econ, pdefs, fdefs, reg.get("departments") as Dictionary, reg.get("stages_list") as Array, [], 1.0, 1.0)
+	var lpath: Array = c_sc.get("path", []) as Array
+	var wall_ok: bool = (not lpath.is_empty())
+	var prev_pt: Vector2i = Vector2i(int(round(float(c_sc["x"]))), int(round(float(c_sc["y"]))))
+	for pt_v: Variant in lpath:
+		var pt_arr: Array = pt_v as Array
+		var nxt_pt: Vector2i = Vector2i(int(pt_arr[0]), int(pt_arr[1]))
+		if abs(nxt_pt.x - prev_pt.x) + abs(nxt_pt.y - prev_pt.y) == 1:
+			if not NavigationSystem.can_traverse_edge(st_sc, prev_pt.x, prev_pt.y, nxt_pt.x, nxt_pt.y, false):
+				wall_ok = false
+		prev_pt = nxt_pt
+	assert_true(wall_ok, "Self-checkout exit routes cleanly through doors without crossing solid walls")
+
+	# Negative currency formatting
+	assert_true(ThemeBuilder.fmt_money(-25.0) == "-$25", "fmt_money(-25.0) == -$25 (got %s)" % ThemeBuilder.fmt_money(-25.0))
+	assert_true(ThemeBuilder.fmt_money(-12500.0) == "-$12.5K", "fmt_money(-12500.0) == -$12.5K (got %s)" % ThemeBuilder.fmt_money(-12500.0))
+
+	# Cloud snapshot UTF-8 PackedByteArray extraction & application
+	var pg: Node = root.get_node("PlayGamesService")
+	var snap_state: StoreState = StoreState.new()
+	grid.setup_starter_store(snap_state, fdefs)
+	snap_state.cash = 9876.0
+	snap_state.day_number = 9
+	var raw_bytes: PackedByteArray = JSON.stringify(snap_state.to_dict()).to_utf8_buffer()
+	var parsed_cloud: Dictionary = pg.call("extract_snapshot_dict", {"content": raw_bytes}) as Dictionary
+	assert_true(bool(pg.call("apply_cloud_dict", parsed_cloud)), "Cloud snapshot applied cleanly to GameManager.state")
+	assert_true(absf((gm.get("state") as StoreState).cash - 9876.0) < 0.01 and (gm.get("state") as StoreState).day_number == 9, "Cloud snapshot cash & day round-tripped accurately")
+
+	# Tall modern Android phone (1080x2400) safe area test
+	SafeAreaContainer.simulated_top_inset = 88
+	SafeAreaContainer.simulated_bottom_inset = 64
+	var sac: SafeAreaContainer = SafeAreaContainer.new()
+	root.add_child(sac)
+	sac.apply_safe_area()
+	var m_top: int = sac.get_theme_constant("margin_top")
+	var m_bot: int = sac.get_theme_constant("margin_bottom")
+	var open_ratio: float = float(2400 - m_top - m_bot - 140 - 90) / 2400.0
+	assert_true(m_top >= 104 and m_bot >= 78, "SafeAreaContainer respects cutout (%dpx) & gesture bar (%dpx)" % [m_top, m_bot])
+	assert_true(open_ratio > 0.78, "Tall phone keeps >78%% screen unobstructed (got %.1f%%)" % (open_ratio * 100.0))
+	sac.queue_free()
+	SafeAreaContainer.simulated_top_inset = 0
+	SafeAreaContainer.simulated_bottom_inset = 0
+
+	# Cashier stability: 1 Cashier + 1 Stocker serve >=15 customers in 60s with 0 abandoned
+	var st_cs: StoreState = StoreState.new()
+	var grid_cs: GridSystem = GridSystem.new(reg.get("construction") as Dictionary)
+	var nav_cs: NavigationSystem = NavigationSystem.new()
+	var inv_cs: InventorySystem = InventorySystem.new()
+	var depts_cs: DepartmentSystem = DepartmentSystem.new()
+	var custs_cs: CustomerSystem = CustomerSystem.new()
+	var emps_cs: EmployeeSystem = EmployeeSystem.new()
+	var econ_cs: EconomySystem = EconomySystem.new()
+	grid_cs.setup_starter_store(st_cs, fdefs)
+	st_cs.cash = 1000.0
+	emps_cs.hire(st_cs, "cashier", reg.get("roles") as Dictionary, grid_cs)
+	emps_cs.hire(st_cs, "stocker", reg.get("roles") as Dictionary, grid_cs)
+	var cs_abnd: Array[int] = [0]
+	custs_cs.customer_abandoned.connect(func(_cid: int) -> void: cs_abnd[0] += 1)
+	for _k: int in range(600):
+		nav_cs.rebuild_if_needed(st_cs, grid_cs)
+		nav_cs.update_congestion(st_cs)
+		inv_cs.tick(st_cs, 0.1, pdefs, fdefs, reg.get("departments") as Dictionary)
+		custs_cs.tick(st_cs, 0.1, grid_cs, nav_cs, depts_cs, econ_cs, pdefs, fdefs, reg.get("departments") as Dictionary, reg.get("stages_list") as Array, [], 1.0, 1.0)
+		emps_cs.tick(st_cs, 0.1, grid_cs, nav_cs, inv_cs, custs_cs, econ_cs, reg.get("roles") as Dictionary, pdefs, fdefs, 1.0)
+		econ_cs.tick(st_cs, 0.1, reg.get("roles") as Dictionary, fdefs)
+	assert_true(st_cs.total_customers_served >= 15 and cs_abnd[0] == 0, "Cashier+Stocker served %d shoppers in 60s with %d abandoned" % [st_cs.total_customers_served, cs_abnd[0]])
+
+	# Abandoned cart recovery: returning {"chips": 2} restores 2 units to shelf + backroom
+	var st_ab: StoreState = StoreState.new()
+	grid_cs.setup_starter_store(st_ab, fdefs)
+	var before_chips: int = int(st_ab.backroom_stock.get("chips", 0))
+	for f: Dictionary in st_ab.fixtures:
+		if str(f.get("product_id", "")) == "chips":
+			before_chips += int(f.get("stock", 0))
+	var fake_c: Dictionary = {"id": 9999, "checkout_id": -1, "cart_pids": {"chips": 2}, "cart_items": 2, "cart_value": 9.0, "x": 27.0, "y": 47.0, "spawn_x": 27, "spawn_y": GridSystem.SIDEWALK_Y}
+	custs_cs._abandon_customer(fake_c, st_ab, grid_cs, nav_cs)
+	var after_chips: int = int(st_ab.backroom_stock.get("chips", 0))
+	for f: Dictionary in st_ab.fixtures:
+		if str(f.get("product_id", "")) == "chips":
+			after_chips += int(f.get("stock", 0))
+	assert_true(after_chips == before_chips + 2 and int(fake_c["cart_items"]) == 0, "Abandoned cart restored 2 chips units back to store stock (%d -> %d)" % [before_chips, after_chips])
 
 func _test_14_day_economy_and_supercenter_perf(reg: Node) -> void:
 	print("\n[9] Stage 7 Supercenter Stress & 10Hz Tick Benchmark")

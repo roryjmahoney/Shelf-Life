@@ -25,3 +25,20 @@
   - Unstaffed till: `45%`
   - Cashier/Self-Checkout staffed: `78%`
   - Store Manager hired: `95%`
+
+## Verified 21-Day Accelerated Simulation Benchmark
+Executed via `godot --headless --path . -s res://tools/simulate_economy.gd` (`50,400+` ticks at `10 Hz`, ~25s wall time on cloud VM):
+
+| Milestone / Metric | Verified Result |
+|---|---|
+| Total simulated time | 21 in-game days (`84` active minutes) |
+| Customers served | `2,262` (peak single day: `156`) |
+| Abandonment rate | **`0.00%`** (reduced from `56.23%` after fixing cashier/stocker lane ping-pong) |
+| Negative cash ticks | **`0`** across all `50,400+` ticks |
+| Stage 1 daily operating profit | `+$182` (Day 1) → `+$400–$558` (Days 2–14) |
+| Stage 2 daily operating profit | `+$591–$881` (Days 15–21) |
+| Lifetime revenue (21 days) | `$20,387.44` (`3/15` departments, `167` interior tiles) |
+| Long-term progression | All 15 departments (`$185,550` unlock capex) & Stage 7 (`760+` tiles) span multiple sessions and offline earnings rather than ending in a single hour |
+
+> Also verified: `tests/run_all_tests.gd` Stage 7 Massive Supercenter stress benchmark (`888` tiles, `76` customers, `24` staff) completes in **`5.81 ms` / `10 Hz` simulation tick** (`< 6%` of the `100 ms` budget).
+

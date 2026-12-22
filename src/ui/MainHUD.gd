@@ -394,6 +394,11 @@ func open_settings_modal() -> void:
 	active_modal = ModalPanels.build_settings_modal(Callable(self, "_clear_modal"), Callable(self, "_refresh_hud"))
 	ui_layer.add_child(active_modal)
 
+func open_debug_modal() -> void:
+	_clear_modal()
+	active_modal = ModalPanels.build_debug_inspector_modal(Callable(self, "_clear_modal"), Callable(self, "_refresh_hud"))
+	ui_layer.add_child(active_modal)
+
 func _show_offline_modal(receipt: Dictionary) -> void:
 	_clear_modal()
 	active_modal = ModalPanels.build_offline_receipt(receipt, Callable(self, "_clear_modal"))
@@ -407,7 +412,8 @@ func _show_cloud_conflict_modal(local_summary: String, cloud_summary: String, _c
 			SaveManager.save_state(GameManager.state)
 			PlayGamesService.save_cloud_snapshot(GameManager.state),
 		func() -> void:
-			PlayGamesService.load_cloud_snapshot()
+			if not PlayGamesService.resolve_conflict_use_cloud():
+				PlayGamesService.load_cloud_snapshot()
 	)
 	ui_layer.add_child(active_modal)
 
@@ -524,6 +530,12 @@ func _add_debug_overlay(root_ctrl: Control) -> void:
 	ThemeBuilder.apply_button(ev_b, ThemeBuilder.MUSTARD_TAG, ThemeBuilder.ESPRESSO_INK, 8, 2)
 	ev_b.pressed.connect(func() -> void: GameManager.events.trigger_random_event(GameManager.state, DataRegistry.events_list))
 	bar.add_child(ev_b)
+	var insp_b: Button = Button.new()
+	insp_b.text = "Inspect"
+	insp_b.add_theme_font_size_override("font_size", 13)
+	ThemeBuilder.apply_button(insp_b, ThemeBuilder.PLUM_SPECIAL, ThemeBuilder.PAPER_CREAM, 8, 2)
+	insp_b.pressed.connect(func() -> void: open_debug_modal())
+	bar.add_child(insp_b)
 	root_ctrl.add_child(wrap)
 
 func _refresh_hud() -> void:

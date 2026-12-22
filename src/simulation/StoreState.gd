@@ -24,7 +24,7 @@ var lifetime_revenue: float = 0.0
 var lifetime_expenses: float = 0.0
 var lifetime_profit: float = 0.0
 var day_number: int = 1
-var day_clock_sec: float = 360.0 # Starts at 06:00 AM (0..1440 seconds where 1 sec = 1 in-game minute, wait: 1 day = 240 real sec)
+var day_clock_sec: float = 80.0 # Starts at 08:00 AM (1 full day = 240 real sec)
 var day_length_sec: float = 240.0
 var season_index: int = 0 # 0=spring, 1=summer, 2=autumn, 3=winter
 var total_play_time_sec: float = 0.0
@@ -307,7 +307,7 @@ func from_dict(d: Dictionary) -> void:
 	lifetime_expenses = float(d.get("lifetime_expenses", 0.0))
 	lifetime_profit = float(d.get("lifetime_profit", 0.0))
 	day_number = int(d.get("day_number", 1))
-	day_clock_sec = float(d.get("day_clock_sec", 360.0))
+	day_clock_sec = float(d.get("day_clock_sec", 80.0))
 	season_index = int(d.get("season_index", 0))
 	total_play_time_sec = float(d.get("total_play_time_sec", 0.0))
 	last_saved_unix = int(d.get("last_saved_unix", 0))

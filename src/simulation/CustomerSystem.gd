@@ -35,7 +35,7 @@ func get_spawn_interval(state: StoreState, dept_defs: Dictionary, stage_defs: Ar
 	var frac: float = clampf(state.day_clock_sec / state.day_length_sec, 0.0, 1.0)
 	var peak_mult: float = 0.72 + 0.55 * sin(frac * PI)
 	var rate_per_sec: float = (0.20 + 0.045 * float(state.unlocked_departments.size())) * stage_bonus * rep_mult * park_mult * price_mult * peak_mult * event_traffic_mult
-	return clampf(1.0 / maxf(0.08, rate_per_sec), 0.45, 7.5)
+	return clampf(1.0 / maxf(0.08, rate_per_sec), 0.30, 7.5)
 
 func spawn_customer(state: StoreState, grid: GridSystem, nav: NavigationSystem, prod_defs: Dictionary, fixture_defs: Dictionary) -> Dictionary:
 	if state.customers.size() >= MAX_ACTIVE_CUSTOMERS:
@@ -97,6 +97,7 @@ func spawn_customer(state: StoreState, grid: GridSystem, nav: NavigationSystem, 
 		"dwell_timer": 0.0,
 		"cart_value": 0.0,
 		"cart_items": 0,
+		"cart_pids": {},
 		"patience": 100.0,
 		"max_patience": 100.0,
 		"speed": _rng.randf_range(2.2, 2.85),
@@ -132,7 +133,7 @@ func tick(
 		spawn_customer(state, grid, nav, prod_defs, fixture_defs)
 
 	# Process active self-checkout kiosks & manual queues
-	_tick_self_checkouts(state, dt, econ, fixture_defs)
+	_tick_self_checkouts(state, dt, grid, nav, econ, fixture_defs)
 
 	var event_active: bool = not state.active_event.is_empty()
 	for i: int in range(state.customers.size() - 1, -1, -1):
@@ -235,6 +236,9 @@ func _handle_shopping_arrival(
 			else:
 				c["cart_value"] = float(c.get("cart_value", 0.0)) + unit_price
 				c["cart_items"] = int(c.get("cart_items", 0)) + 1
+				var cpids: Dictionary = c.get("cart_pids", {})
+				cpids[pid] = int(cpids.get(pid, 0)) + 1
+				c["cart_pids"] = cpids
 
 			# Bakery / Food Court aroma impulse bonus pick!
 			if dept_sys.has_aroma_aura_near(state, int(fix.get("x", 0)), int(fix.get("y", 0)), fixture_defs, dept_defs):
@@ -242,6 +246,9 @@ func _handle_shopping_arrival(
 					fix["stock"] = maxi(0, int(fix.get("stock", 0)) - 1)
 					c["cart_value"] = float(c.get("cart_value", 0.0)) + unit_price
 					c["cart_items"] = int(c.get("cart_items", 0)) + 1
+					var cpids2: Dictionary = c.get("cart_pids", {})
+					cpids2[pid] = int(cpids2.get(pid, 0)) + 1
+					c["cart_pids"] = cpids2
 					c["mood"] = "impulse"
 
 			# Occasional floor spill near fresh/wet departments
@@ -324,6 +331,27 @@ func _abandon_customer(c: Dictionary, state: StoreState, grid: GridSystem, nav: 
 		if not co.is_empty():
 			var q: Array = co.get("queue_ids", [])
 			q.erase(int(c.get("id", -1)))
+	# Return unpaid cart merchandise to matching shelves (overflow to backroom)
+	var cpids: Dictionary = c.get("cart_pids", {})
+	for pid_v: Variant in cpids.keys():
+		var pid: String = str(pid_v)
+		var rem: int = int(cpids.get(pid_v, 0))
+		if rem <= 0:
+			continue
+		for f: Dictionary in state.fixtures:
+			if rem <= 0:
+				break
+			if str(f.get("product_id", "")) == pid:
+				var space: int = maxi(0, int(f.get("max_stock", 0)) - int(f.get("stock", 0)))
+				var put_back: int = mini(space, rem)
+				if put_back > 0:
+					f["stock"] = int(f.get("stock", 0)) + put_back
+					rem -= put_back
+		if rem > 0:
+			state.backroom_stock[pid] = int(state.backroom_stock.get(pid, 0)) + rem
+	c["cart_pids"] = {}
+	c["cart_items"] = 0
+	c["cart_value"] = 0.0
 	state.customers_abandoned_today += 1
 	state.reputation = maxf(1.0, state.reputation - 0.06)
 	customer_abandoned.emit(int(c.get("id", -1)))
@@ -356,7 +384,7 @@ func serve_front_customer(state: StoreState, checkout_id: int, grid: GridSystem,
 			return true
 	return false
 
-func _tick_self_checkouts(state: StoreState, dt: float, econ: EconomySystem, fixture_defs: Dictionary) -> void:
+func _tick_self_checkouts(state: StoreState, dt: float, grid: GridSystem, nav: NavigationSystem, econ: EconomySystem, fixture_defs: Dictionary) -> void:
 	for f: Dictionary in state.fixtures:
 		var fdef: Dictionary = fixture_defs.get(str(f.get("def_id", "")), {})
 		if not bool(fdef.get("self_service", false)):
@@ -379,11 +407,11 @@ func _tick_self_checkouts(state: StoreState, dt: float, econ: EconomySystem, fix
 				state.customers_today += 1
 				if state.customers_today > state.best_customers_day:
 					state.best_customers_day = state.customers_today
-				cust["state"] = "leaving"
+				cust["mood"] = "happy"
 				cust["checkout_id"] = -1
-				cust["path"] = [[int(cust.get("spawn_x", 27)), int(cust.get("spawn_y", GridSystem.SIDEWALK_Y))]]
 				customer_served.emit(cid, amt, items)
 				checkout_item_scanned.emit()
+				_send_leaving(cust, state, grid, nav)
 		else:
 			f["service_timer"] = timer
 

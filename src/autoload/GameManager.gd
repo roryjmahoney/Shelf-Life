@@ -74,6 +74,7 @@ func new_game(slot: int = -1) -> void:
 		SaveManager.active_slot = slot
 		SaveManager.save_settings()
 	state = StoreState.new()
+	econ.reset_rate_window()
 	grid.setup_starter_store(state, DataRegistry.fixtures)
 	nav.mark_dirty()
 	_last_stage = 1
@@ -92,6 +93,7 @@ func load_or_new_game(slot: int = 1) -> void:
 		new_game(slot)
 		return
 	state = StoreState.new()
+	econ.reset_rate_window()
 	state.from_dict(res["data"] as Dictionary)
 	state.recompute_derived_metrics(DataRegistry.fixtures)
 	_last_stage = state.store_stage

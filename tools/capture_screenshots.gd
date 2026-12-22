@@ -31,8 +31,12 @@ func _capture() -> void:
 	root.add_child(main)
 	main.call("set_debug_ui_hidden", true)
 	await _wait_frames(5)
-	for _i: int in range(35):
+	for _i: int in range(85):
 		gm.call("step_simulation", 0.1)
+	var st_fresh: StoreState = gm.get("state") as StoreState
+	for fx: Dictionary in st_fresh.fixtures:
+		if not (fx.get("queue_ids", []) as Array).is_empty():
+			gm.call("tap_tile", int(fx["x"]), int(fx["y"]))
 	main.get("camera").call("snap_to_grid", 27.5, 47.0, 0.96)
 	await _wait_frames(6)
 	_save("02_corner_store_fresh.png")
@@ -67,7 +71,7 @@ func _capture() -> void:
 	nav.mark_dirty()
 	for _c: int in range(10):
 		custs.spawn_customer(st, grid, nav, pdefs, fdefs)
-	for _i: int in range(25):
+	for _i: int in range(110):
 		gm.call("step_simulation", 0.1)
 	main.call("toggle_tab", "build")
 	main.get("world_view").set("build_mode", "buy_parcel")
@@ -190,7 +194,7 @@ func _capture() -> void:
 	nav.mark_dirty()
 	for _c: int in range(60):
 		custs.spawn_customer(st, grid, nav, pdefs, fdefs)
-	for _i: int in range(30):
+	for _i: int in range(110):
 		gm.call("step_simulation", 0.1)
 	main.call("_refresh_hud")
 	main.get("camera").call("snap_to_grid", 27.5, 36.5, 0.41)

@@ -5,6 +5,10 @@ extends RefCounted
 ## rolling revenue rate, 5-star Reputation score, and day rollover ledger.
 
 var _expense_accum: float = 0.0
+var _rate_window_sec: float = 0.0
+
+func reset_rate_window() -> void:
+	_rate_window_sec = 0.0
 
 func get_effective_price(base_price: float, state: StoreState, event_price_mult: float, dept_id: String, dept_defs: Dictionary) -> float:
 	var p: float = base_price * state.price_multiplier * event_price_mult
@@ -51,6 +55,7 @@ func tick(state: StoreState, dt: float, role_defs: Dictionary, fixture_defs: Dic
 	state.day_clock_sec += dt
 
 	# Prune rolling 60-second revenue window for HUD $/min display
+	_rate_window_sec = minf(60.0, _rate_window_sec + dt)
 	var cutoff: float = state.total_play_time_sec - 60.0
 	while not state.recent_revenue_window.is_empty():
 		var first: Dictionary = state.recent_revenue_window[0]
@@ -61,8 +66,10 @@ func tick(state: StoreState, dt: float, role_defs: Dictionary, fixture_defs: Dic
 	var rev_sum: float = 0.0
 	for item: Dictionary in state.recent_revenue_window:
 		rev_sum += float(item.get("amt", 0.0))
+	var eff_win: float = clampf(_rate_window_sec, 8.0, 60.0)
+	var rev_per_min: float = rev_sum * (60.0 / eff_win) if _rate_window_sec < 60.0 else rev_sum
 	var wage_per_min: float = (get_daily_wages(state, role_defs) + get_daily_utilities(state, fixture_defs)) * (60.0 / state.day_length_sec)
-	state.last_net_rate_per_min = rev_sum - wage_per_min
+	state.last_net_rate_per_min = rev_per_min - wage_per_min
 
 	# Prorate wages & utilities smoothly every 4 seconds of real time
 	_expense_accum += dt
