@@ -1,0 +1,32 @@
+{
+  "fixtures": [
+    {"id": "snack_gondola", "name": "Snack Gondola", "category": "shelf", "dept": "snacks_beverages", "cost": 85, "capacity": 28, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "bev_cooler", "name": "Drink Cooler", "category": "shelf", "dept": "snacks_beverages", "cost": 160, "capacity": 32, "power": 1.8, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "grocery_shelf", "name": "Pantry Shelf", "category": "shelf", "dept": "basic_groceries", "cost": 110, "capacity": 36, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "produce_bin", "name": "Orchard Bin", "category": "shelf", "dept": "fresh_produce", "cost": 175, "capacity": 34, "power": 0.5, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "greens_island", "name": "Greens Island", "category": "shelf", "dept": "fresh_produce", "cost": 260, "capacity": 40, "power": 1.2, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "dairy_case", "name": "Dairy Case", "category": "shelf", "dept": "dairy", "cost": 320, "capacity": 36, "power": 2.8, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "chest_freezer", "name": "Chest Freezer", "category": "shelf", "dept": "frozen_foods", "cost": 380, "capacity": 38, "power": 3.5, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "upright_freezer", "name": "Upright Freezer", "category": "shelf", "dept": "frozen_foods", "cost": 540, "capacity": 48, "power": 4.2, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "bakery_oven", "name": "Stone Oven", "category": "shelf", "dept": "bakery", "cost": 620, "capacity": 30, "power": 3.8, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "pastry_case", "name": "Pastry Case", "category": "shelf", "dept": "bakery", "cost": 460, "capacity": 34, "power": 1.4, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "household_rack", "name": "Household Rack", "category": "shelf", "dept": "household_supplies", "cost": 420, "capacity": 36, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "deli_counter", "name": "Deli Counter", "category": "shelf", "dept": "deli", "cost": 720, "capacity": 30, "power": 3.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "meat_counter", "name": "Butcher Case", "category": "shelf", "dept": "meat_seafood", "cost": 890, "capacity": 30, "power": 4.4, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "clothing_rack", "name": "Apparel Rack", "category": "shelf", "dept": "clothing", "cost": 680, "capacity": 28, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "pharmacy_counter", "name": "Rx Counter", "category": "shelf", "dept": "pharmacy", "cost": 1250, "capacity": 32, "power": 2.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "garden_rack", "name": "Plant Rack", "category": "shelf", "dept": "garden_supplies", "cost": 780, "capacity": 28, "power": 0.8, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "electronics_display", "name": "Tech Display", "category": "shelf", "dept": "electronics", "cost": 1650, "capacity": 20, "power": 3.5, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "furniture_showroom", "name": "Showroom Set", "category": "shelf", "dept": "furniture", "cost": 2100, "capacity": 12, "power": 1.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "food_court_counter", "name": "Bistro Counter", "category": "shelf", "dept": "food_court", "cost": 2400, "capacity": 40, "power": 4.8, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "cafe_table", "name": "Cafe Table", "category": "amenity", "dept": "food_court", "cost": 280, "capacity": 0, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": true},
+
+    {"id": "storage_rack", "name": "Pallet Rack", "category": "storage", "dept": "", "cost": 180, "capacity": 0, "power": 0.0, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 120, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "cold_storage", "name": "Walk-In Cooler", "category": "storage", "dept": "", "cost": 580, "capacity": 0, "power": 3.2, "service_rate": 0.0, "queue_slots": 0, "storage_bonus": 90, "cold_bonus": 0.55, "seat_rest": false},
+
+    {"id": "checkout_vintage", "name": "Vintage Till", "category": "checkout", "dept": "", "cost": 120, "capacity": 0, "power": 0.2, "service_rate": 0.36, "queue_slots": 4, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "checkout_express", "name": "Express Lane", "category": "checkout", "dept": "", "cost": 360, "capacity": 0, "power": 0.6, "service_rate": 0.62, "queue_slots": 5, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "checkout_lane", "name": "Conveyor Lane", "category": "checkout", "dept": "", "cost": 680, "capacity": 0, "power": 1.0, "service_rate": 0.85, "queue_slots": 6, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false},
+    {"id": "checkout_self", "name": "Self-Checkout", "category": "checkout", "dept": "", "cost": 1450, "capacity": 0, "power": 1.6, "service_rate": 1.15, "queue_slots": 6, "storage_bonus": 0, "cold_bonus": 0.0, "seat_rest": false, "self_service": true}
+  ]
+}

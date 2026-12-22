@@ -1,0 +1,11 @@
+{
+  "stages": [
+    {"stage": 1, "name": "Tiny Corner Store", "min_tiles": 0, "min_depts": 1, "min_customers_day": 0, "traffic_bonus": 1.0},
+    {"stage": 2, "name": "Small Grocery Shop", "min_tiles": 64, "min_depts": 3, "min_customers_day": 15, "traffic_bonus": 1.25},
+    {"stage": 3, "name": "Neighborhood Market", "min_tiles": 120, "min_depts": 5, "min_customers_day": 35, "traffic_bonus": 1.55},
+    {"stage": 4, "name": "Full-Size Supermarket", "min_tiles": 220, "min_depts": 8, "min_customers_day": 65, "traffic_bonus": 1.95},
+    {"stage": 5, "name": "Large Supermarket", "min_tiles": 360, "min_depts": 11, "min_customers_day": 110, "traffic_bonus": 2.45},
+    {"stage": 6, "name": "Hypermarket", "min_tiles": 540, "min_depts": 13, "min_customers_day": 170, "traffic_bonus": 3.05},
+    {"stage": 7, "name": "Massive Supercenter", "min_tiles": 760, "min_depts": 15, "min_customers_day": 240, "traffic_bonus": 3.8}
+  ]
+}

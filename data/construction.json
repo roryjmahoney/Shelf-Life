@@ -1,0 +1,30 @@
+{
+  "grid_size": 56,
+  "parcel_grid": 5,
+  "parcel_size": 10,
+  "parcel_origin_x": 3,
+  "parcel_origin_y": 3,
+  "starter_parcel": [2, 2],
+  "road_y_start": 53,
+  "sidewalk_y": 52,
+  "floor_styles": [
+    {"id": "floor_pine", "name": "Scuffed Pine", "cost_per_tile": 0, "appeal": 0.0},
+    {"id": "floor_checker", "name": "Checker Vinyl", "cost_per_tile": 6, "appeal": 0.15},
+    {"id": "floor_terrazzo", "name": "Terrazzo", "cost_per_tile": 14, "appeal": 0.35},
+    {"id": "floor_oak", "name": "Warm Oak", "cost_per_tile": 24, "appeal": 0.55},
+    {"id": "floor_slate", "name": "Quarried Slate", "cost_per_tile": 36, "appeal": 0.72},
+    {"id": "floor_marble", "name": "Market Marble", "cost_per_tile": 55, "appeal": 1.0}
+  ],
+  "build_costs": {
+    "expand_interior_tile": 35,
+    "backroom_tile": 25,
+    "wall_tile": 18,
+    "remove_wall": 8,
+    "single_door": 65,
+    "double_door": 190,
+    "loading_dock": 480,
+    "parking_bay": 140
+  },
+  "parcel_base_cost": 450,
+  "parcel_cost_growth": 1.28
+}

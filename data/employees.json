@@ -1,0 +1,92 @@
+{
+  "roles": [
+    {
+      "id": "cashier",
+      "name": "Cashier",
+      "short": "Cashier",
+      "hire_cost": 95,
+      "daily_wage": 26,
+      "speed": 2.8,
+      "duty": "Runs checkout lanes to ring up waiting customers quickly.",
+      "color": "#D95338",
+      "unlock_stage": 1
+    },
+    {
+      "id": "stocker",
+      "name": "Stocker",
+      "short": "Stocker",
+      "hire_cost": 110,
+      "daily_wage": 28,
+      "speed": 3.0,
+      "duty": "Carries crates from Backroom racks to refill low shelves.",
+      "color": "#3B8C52",
+      "unlock_stage": 1
+    },
+    {
+      "id": "cleaner",
+      "name": "Cleaner",
+      "short": "Cleaner",
+      "hire_cost": 130,
+      "daily_wage": 24,
+      "speed": 2.9,
+      "duty": "Sweeps spills & litter to protect your 5-star reputation.",
+      "color": "#2E6F9E",
+      "unlock_stage": 2
+    },
+    {
+      "id": "inventory_manager",
+      "name": "Inventory Mgr",
+      "short": "Inv. Mgr",
+      "hire_cost": 320,
+      "daily_wage": 48,
+      "speed": 2.2,
+      "duty": "Auto-orders wholesale shipments whenever reserve stock drops low.",
+      "color": "#C49552",
+      "unlock_stage": 2
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "short": "Security",
+      "hire_cost": 280,
+      "daily_wage": 44,
+      "speed": 3.1,
+      "duty": "Patrols Tech & Apparel aisles to deter and catch shoplifters.",
+      "color": "#2F4159",
+      "unlock_stage": 3
+    },
+    {
+      "id": "delivery_personnel",
+      "name": "Delivery Crew",
+      "short": "Delivery",
+      "hire_cost": 360,
+      "daily_wage": 46,
+      "speed": 3.2,
+      "duty": "Unloads dock trucks faster and lowers wholesale delivery fees.",
+      "color": "#E5B425",
+      "unlock_stage": 3
+    },
+    {
+      "id": "department_manager",
+      "name": "Dept Manager",
+      "short": "Dept Mgr",
+      "hire_cost": 540,
+      "daily_wage": 68,
+      "speed": 2.4,
+      "duty": "Boosts department margins (+20%), freshness, and shopper appeal.",
+      "color": "#7D4E85",
+      "unlock_stage": 4
+    },
+    {
+      "id": "store_manager",
+      "name": "Store Manager",
+      "short": "General Mgr",
+      "hire_cost": 1200,
+      "daily_wage": 115,
+      "speed": 2.6,
+      "duty": "Boosts all staff +22% and raises offline store efficiency to 95%.",
+      "color": "#3E2F28",
+      "unlock_stage": 5
+    }
+  ]
+}

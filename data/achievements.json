@@ -1,0 +1,47 @@
+{
+  "leaderboards": [
+    {"id": "lifetime_revenue", "name": "Lifetime Revenue", "unit": "usd"},
+    {"id": "store_size", "name": "Store Floor Size (Tiles)", "unit": "tiles"},
+    {"id": "total_customers_served", "name": "Total Customers Served", "unit": "count"},
+    {"id": "daily_profit", "name": "Best Daily Profit", "unit": "usd"}
+  ],
+  "achievements": [
+    {"id": "open_for_business", "name": "Open for Business", "desc": "Serve your very first customer.", "xp": 15, "target": 1, "metric": "total_customers_served", "hidden": false},
+    {"id": "first_stock_up", "name": "Full Shelves", "desc": "Restock merchandise onto a shelf 5 times.", "xp": 15, "target": 5, "metric": "restock_actions", "hidden": false},
+    {"id": "youre_hired", "name": "You're Hired!", "desc": "Hire your first employee.", "xp": 20, "target": 1, "metric": "staff_count", "hidden": false},
+    {"id": "breaking_ground", "name": "Breaking Ground", "desc": "Complete your first building expansion.", "xp": 25, "target": 1, "metric": "expansions_completed", "hidden": false},
+    {"id": "making_a_living", "name": "Making a Living", "desc": "Earn $10,000 in lifetime revenue.", "xp": 30, "target": 10000, "metric": "lifetime_revenue", "hidden": false},
+    {"id": "packed_house", "name": "Packed House", "desc": "Serve 100 customers in a single in-game day.", "xp": 35, "target": 100, "metric": "best_customers_day", "hidden": false},
+    {"id": "fully_automated", "name": "Fully Automated", "desc": "Employ Cashier, Stocker, Cleaner, and Inventory Manager together.", "xp": 40, "target": 1, "metric": "automation_core", "hidden": false},
+    {"id": "retail_giant", "name": "Retail Giant", "desc": "Serve 100,000 customers across your career.", "xp": 60, "target": 100000, "metric": "total_customers_served", "hidden": false},
+    {"id": "from_nothing_to_everything", "name": "From Nothing to Everything", "desc": "Grow your corner store into a Massive Supercenter.", "xp": 75, "target": 7, "metric": "store_stage", "hidden": false},
+
+    {"id": "corner_grown", "name": "Small Shop Era", "desc": "Reach Stage 2: Small Grocery Shop.", "xp": 20, "target": 2, "metric": "store_stage", "hidden": false},
+    {"id": "neighborhood_fixture", "name": "Neighborhood Staple", "desc": "Reach Stage 3: Neighborhood Market.", "xp": 25, "target": 3, "metric": "store_stage", "hidden": false},
+    {"id": "full_supermarket", "name": "Grand Opening", "desc": "Reach Stage 4: Full-Size Supermarket.", "xp": 30, "target": 4, "metric": "store_stage", "hidden": false},
+    {"id": "hypermarket_era", "name": "Hypermarket Era", "desc": "Reach Stage 6: Hypermarket.", "xp": 45, "target": 6, "metric": "store_stage", "hidden": false},
+
+    {"id": "produce_fresh", "name": "Farm to Aisle", "desc": "Unlock Fresh Produce.", "xp": 15, "target": 1, "metric": "dept_fresh_produce", "hidden": false},
+    {"id": "bakery_warmth", "name": "Fresh Out of the Oven", "desc": "Unlock the Bakery department.", "xp": 20, "target": 1, "metric": "dept_bakery", "hidden": false},
+    {"id": "frozen_empire", "name": "Below Zero", "desc": "Unlock Frozen Foods.", "xp": 20, "target": 1, "metric": "dept_frozen_foods", "hidden": false},
+    {"id": "deli_delight", "name": "Take a Number", "desc": "Unlock the Deli counter.", "xp": 20, "target": 1, "metric": "dept_deli", "hidden": false},
+    {"id": "butcher_craft", "name": "Prime Cuts", "desc": "Unlock Meat & Seafood.", "xp": 25, "target": 1, "metric": "dept_meat_seafood", "hidden": false},
+    {"id": "electronics_hub", "name": "Tech Superstore", "desc": "Unlock Electronics.", "xp": 30, "target": 1, "metric": "dept_electronics", "hidden": false},
+    {"id": "fashion_floor", "name": "Ready to Wear", "desc": "Unlock Clothing.", "xp": 25, "target": 1, "metric": "dept_clothing", "hidden": false},
+    {"id": "pharmacy_trust", "name": "Trusted Care", "desc": "Unlock Pharmacy.", "xp": 25, "target": 1, "metric": "dept_pharmacy", "hidden": false},
+    {"id": "furniture_showroom", "name": "Living Large", "desc": "Unlock Furniture.", "xp": 30, "target": 1, "metric": "dept_furniture", "hidden": false},
+    {"id": "garden_oasis", "name": "Green Thumb", "desc": "Unlock Garden Center.", "xp": 25, "target": 1, "metric": "dept_garden_supplies", "hidden": false},
+    {"id": "food_court_buzz", "name": "Lunch Rush", "desc": "Unlock the Food Court.", "xp": 35, "target": 1, "metric": "dept_food_court", "hidden": false},
+    {"id": "all_departments", "name": "Everything Under One Roof", "desc": "Unlock all 15 departments.", "xp": 50, "target": 15, "metric": "unlocked_depts_count", "hidden": false},
+
+    {"id": "full_team", "name": "All Hands on Deck", "desc": "Employ at least 10 staff members.", "xp": 25, "target": 10, "metric": "staff_count", "hidden": false},
+    {"id": "park_and_shop", "name": "Park & Shop", "desc": "Build 6 customer parking bays.", "xp": 20, "target": 6, "metric": "parking_bays", "hidden": false},
+    {"id": "dock_master", "name": "Logistics Pro", "desc": "Construct a Loading Dock bay.", "xp": 25, "target": 1, "metric": "loading_docks", "hidden": false},
+    {"id": "clean_sweep", "name": "Spotless Aisles", "desc": "Clean up 25 spills or litter spots.", "xp": 20, "target": 25, "metric": "spills_cleaned", "hidden": false},
+    {"id": "five_star_service", "name": "Neighborhood Favorite", "desc": "Achieve a 4.8+ star store rating.", "xp": 35, "target": 48, "metric": "reputation_x10", "hidden": false},
+    {"id": "hundred_thousand_club", "name": "Six Figures", "desc": "Earn $100,000 in lifetime revenue.", "xp": 40, "target": 100000, "metric": "lifetime_revenue", "hidden": false},
+    {"id": "millionaire_grocer", "name": "Supercenter Tycoon", "desc": "Earn $1,000,000 in lifetime revenue.", "xp": 50, "target": 1000000, "metric": "lifetime_revenue", "hidden": false},
+    {"id": "night_owl_return", "name": "Welcome Back!", "desc": "Collect offline earnings after stepping away.", "xp": 15, "target": 1, "metric": "offline_claims", "hidden": true},
+    {"id": "secret_bargain", "name": "Early Bird Special", "desc": "Complete a sale during a dynamic store event.", "xp": 15, "target": 1, "metric": "event_sales", "hidden": true}
+  ]
+}

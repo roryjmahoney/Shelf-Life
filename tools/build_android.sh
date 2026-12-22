@@ -34,6 +34,8 @@ rm -rf "$REPO_ROOT/android/build"
 mkdir -p "$REPO_ROOT/android/build"
 unzip -qo "$TEMPLATE_DIR/android_source.zip" -d "$REPO_ROOT/android/build"
 echo -n "$GODOT_VER" > "$REPO_ROOT/android/.build_version"
+touch "$REPO_ROOT/android/.gdignore"
+find "$REPO_ROOT/android/build/res" -name '*.import' -delete 2>/dev/null || true
 
 # Ensure Google Play Games APP_ID resource exists so AAPT2 manifest linking succeeds
 # even before Google Play Console IDs are configured.

@@ -1,0 +1,52 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Shelf Life"
+config/description="Build a tiny corner store into a bustling shopping supercenter."
+config/version="1.0.0"
+run/main_scene="res://scenes/LoadingScene.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+boot_splash/bg_color=Color(0.980392, 0.956863, 0.909804, 1)
+boot_splash/image="res://assets/branding/boot_splash.png"
+config/icon="res://assets/branding/icon.png"
+
+[autoload]
+
+DataRegistry="*res://src/autoload/DataRegistry.gd"
+AudioManager="*res://src/autoload/AudioManager.gd"
+SaveManager="*res://src/autoload/SaveManager.gd"
+GodotPlayGameServices="*uid://6x4f4ijowkaj"
+PlayGamesService="*res://src/autoload/PlayGamesService.gd"
+GameManager="*res://src/autoload/GameManager.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/GodotPlayGameServices/plugin.cfg")
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.537255, 0.705882, 0.431373, 1)

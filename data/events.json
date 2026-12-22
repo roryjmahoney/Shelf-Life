@@ -1,0 +1,84 @@
+{
+  "events": [
+    {
+      "id": "weekend_rush",
+      "name": "Weekend Rush",
+      "desc": "Shopper traffic jumps +45%! Keep registers moving and shelves full.",
+      "traffic_mult": 1.45,
+      "price_mult": 1.0,
+      "wholesale_mult": 1.0,
+      "focus_dept": "",
+      "duration_sec": 75
+    },
+    {
+      "id": "supplier_sale",
+      "name": "Wholesale Flash Sale",
+      "desc": "Suppliers cut restock prices by 28%. Great time to fill backroom racks!",
+      "traffic_mult": 1.0,
+      "price_mult": 1.0,
+      "wholesale_mult": 0.72,
+      "focus_dept": "",
+      "duration_sec": 70
+    },
+    {
+      "id": "produce_harvest",
+      "name": "Harvest Spotlight",
+      "desc": "Fresh Produce demand surges +60% with bonus satisfaction.",
+      "traffic_mult": 1.18,
+      "price_mult": 1.12,
+      "wholesale_mult": 1.0,
+      "focus_dept": "fresh_produce",
+      "duration_sec": 80
+    },
+    {
+      "id": "bakery_morning",
+      "name": "Morning Bake Rush",
+      "desc": "Warm bread draws extra commuters! Bakery sales pay +25% more.",
+      "traffic_mult": 1.25,
+      "price_mult": 1.25,
+      "wholesale_mult": 1.0,
+      "focus_dept": "bakery",
+      "duration_sec": 65
+    },
+    {
+      "id": "holiday_wave",
+      "name": "Holiday Shopping Wave",
+      "desc": "Gift shoppers flood the aisles (+55% traffic, +15% basket value)!",
+      "traffic_mult": 1.55,
+      "price_mult": 1.15,
+      "wholesale_mult": 1.08,
+      "focus_dept": "electronics",
+      "duration_sec": 90
+    },
+    {
+      "id": "supply_squeeze",
+      "name": "Regional Shortage",
+      "desc": "Wholesale goods cost +22% temporarily. Watch profit margins carefully!",
+      "traffic_mult": 0.96,
+      "price_mult": 1.1,
+      "wholesale_mult": 1.22,
+      "focus_dept": "",
+      "duration_sec": 60
+    },
+    {
+      "id": "summer_cool",
+      "name": "Heatwave Thirst",
+      "desc": "Drinks & Frozen Foods fly off the shelves (+65% demand)!",
+      "traffic_mult": 1.22,
+      "price_mult": 1.18,
+      "wholesale_mult": 1.0,
+      "focus_dept": "frozen_foods",
+      "duration_sec": 70
+    },
+    {
+      "id": "garden_expo",
+      "name": "Spring Garden Fair",
+      "desc": "Shoppers flock for ferns, soil, and tools (+55% demand)!",
+      "traffic_mult": 1.2,
+      "price_mult": 1.2,
+      "wholesale_mult": 0.92,
+      "focus_dept": "garden_supplies",
+      "duration_sec": 75
+    }
+  ]
+}
