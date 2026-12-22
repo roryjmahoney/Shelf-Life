@@ -270,13 +270,52 @@ func action_place_fixture(def_id: String, tx: int, ty: int, product_id: String =
 		if dept_id != "":
 			var prods: Array = DataRegistry.products_by_dept.get(dept_id, [])
 			if not prods.is_empty():
-				pid = str((prods[0] as Dictionary).get("id", ""))
+				var existing_in_dept: int = 0
+				for existing_f: Dictionary in state.fixtures:
+					var efdef: Dictionary = DataRegistry.fixtures.get(str(existing_f.get("def_id", "")), {})
+					if str(efdef.get("dept", "")) == dept_id:
+						existing_in_dept += 1
+				pid = str((prods[existing_in_dept % prods.size()] as Dictionary).get("id", ""))
 	var ok: bool = grid.place_fixture(state, def_id, tx, ty, pid, DataRegistry.fixtures)
 	if ok:
 		nav.mark_dirty()
 		AudioManager.play_sfx("build", 0.05, -2.0)
 		state_changed.emit()
 	return ok
+
+func action_cycle_fixture_product(fixture_id: int) -> String:
+	var fix: Dictionary = state.get_fixture_by_id(fixture_id)
+	if fix.is_empty():
+		return ""
+	var fdef: Dictionary = DataRegistry.fixtures.get(str(fix.get("def_id", "")), {})
+	var dept_id: String = str(fdef.get("dept", ""))
+	if dept_id == "":
+		return ""
+	var prods: Array = DataRegistry.products_by_dept.get(dept_id, [])
+	if prods.size() <= 1:
+		return str(fix.get("product_id", ""))
+	var cur_pid: String = str(fix.get("product_id", ""))
+	var cur_idx: int = 0
+	for i: int in range(prods.size()):
+		if str((prods[i] as Dictionary).get("id", "")) == cur_pid:
+			cur_idx = i
+			break
+	var next_pid: String = str((prods[(cur_idx + 1) % prods.size()] as Dictionary).get("id", ""))
+	# Return existing units on shelf to backroom before switching
+	var cur_stock: int = int(fix.get("stock", 0))
+	if cur_pid != "" and cur_stock > 0:
+		state.backroom_stock[cur_pid] = int(state.backroom_stock.get(cur_pid, 0)) + cur_stock
+	fix["product_id"] = next_pid
+	var cap: int = int(fix.get("max_stock", 0))
+	var avail: int = int(state.backroom_stock.get(next_pid, 0))
+	var moved: int = mini(cap, avail)
+	fix["stock"] = moved
+	if moved > 0:
+		state.backroom_stock[next_pid] = avail - moved
+	fix["freshness"] = 1.0
+	AudioManager.play_sfx("stock", 0.06, -3.0)
+	state_changed.emit()
+	return next_pid
 
 func action_quick_place_fixture(def_id: String) -> bool:
 	var pt: Vector2i = grid.auto_find_open_tile(state, def_id, DataRegistry.fixtures)

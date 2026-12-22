@@ -54,6 +54,7 @@ jobs:
       - name: Run Tests & Build Release Artifacts
         run: |
           export ANDROID_HOME="$HOME/tools/android-sdk"
+          unset ANDROID_SDK_ROOT || true
           APP_VER="${GITHUB_REF_NAME#v}"
           godot --headless --path . --import
           godot --headless --path . -s res://tests/run_all_tests.gd

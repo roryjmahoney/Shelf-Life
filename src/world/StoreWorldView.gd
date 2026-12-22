@@ -109,6 +109,9 @@ func _draw() -> void:
 	var grass_bg: Color = Color("#89B46E")
 	draw_rect(Rect2(-5000, -1000, 10000, 6000), grass_bg)
 
+	var gfx_q: String = str(SaveManager.settings.get("graphics_quality", "high"))
+	var car_cap: int = 0 if gfx_q == "low" else (6 if gfx_q == "medium" else 14)
+
 	# 1. Floor & Terrain Layer (fast isometric pass)
 	var park_car_idx: int = 0
 	var parked_cars: Array[Vector2i] = []
@@ -120,7 +123,7 @@ func _draw() -> void:
 			var tex: Texture2D = tex_cache.get(fkey, null) as Texture2D
 			if tex != null:
 				draw_texture(tex, p + Vector2(-64, -38))
-			if t == StoreState.TileType.PARKING and (x + y) % 2 == 0 and park_car_idx < mini(12, state.customers.size() / 2 + 2):
+			if t == StoreState.TileType.PARKING and (x + y) % 2 == 0 and park_car_idx < mini(car_cap, state.customers.size() / 2 + 2):
 				parked_cars.append(Vector2i(x, y))
 				park_car_idx += 1
 
@@ -163,10 +166,11 @@ func _draw() -> void:
 	# 5. Collect Y-Sorted Drawables (fixtures, cars, delivery van, trees, customers, employees)
 	var drawables: Array[Dictionary] = []
 
-	for tc: Vector2i in _tree_coords:
-		if state.get_tile(tc.x, tc.y) != StoreState.TileType.INTERIOR:
-			var tp: Vector2 = IsoMath.grid_to_screen(float(tc.x), float(tc.y))
-			drawables.append({"depth": tp.y + 4.0, "type": "tree", "pos": tp})
+	if gfx_q != "low":
+		for tc: Vector2i in _tree_coords:
+			if state.get_tile(tc.x, tc.y) != StoreState.TileType.INTERIOR:
+				var tp: Vector2 = IsoMath.grid_to_screen(float(tc.x), float(tc.y))
+				drawables.append({"depth": tp.y + 4.0, "type": "tree", "pos": tp})
 
 	var car_names: Array[String] = ["veh/car_red", "veh/car_blue", "veh/car_cream"]
 	for i: int in range(parked_cars.size()):
@@ -199,7 +203,7 @@ func _draw() -> void:
 		var cx: float = float(c.get("x", 0.0))
 		var cy: float = float(c.get("y", 0.0))
 		var cp: Vector2 = IsoMath.grid_to_screen(cx, cy)
-		var bob: float = absf(sin(_anim_time * 7.5 + float(int(c.get("id", 0)) % 11))) * 3.5
+		var bob: float = 0.0 if gfx_q == "low" else absf(sin(_anim_time * 7.5 + float(int(c.get("id", 0)) % 11))) * 3.5
 		if str(c.get("state", "")) == "queuing" or str(c.get("state", "")) == "resting":
 			bob = 0.0
 		var v: int = int(c.get("variant", 0)) % 6
@@ -217,7 +221,7 @@ func _draw() -> void:
 		var ex: float = float(e.get("x", 0.0))
 		var ey: float = float(e.get("y", 0.0))
 		var ep: Vector2 = IsoMath.grid_to_screen(ex, ey)
-		var bob: float = absf(sin(_anim_time * 8.5 + float(int(e.get("id", 0)) % 9))) * 3.0
+		var bob: float = 0.0 if gfx_q == "low" else absf(sin(_anim_time * 8.5 + float(int(e.get("id", 0)) % 9))) * 3.0
 		if str(e.get("task", "")) == "idle" or str(e.get("task", "")) == "checkout":
 			bob = 0.0
 		drawables.append({

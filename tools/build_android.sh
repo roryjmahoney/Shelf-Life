@@ -16,6 +16,8 @@ GODOT_VER="4.6.3.stable"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/tools/android-sdk}"
 JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 export ANDROID_HOME JAVA_HOME
+# Prevent Gradle conflict on CI runners (e.g., GitHub Actions ubuntu-latest pre-sets ANDROID_SDK_ROOT)
+unset ANDROID_SDK_ROOT || true
 export PATH="$HOME/.local/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VER}"
@@ -55,10 +57,9 @@ cat > "$REPO_ROOT/android/build/res/values/strings.xml" <<EOF
 EOF
 echo "==> Configured game_services_project_id=${GPGS_GAME_ID}"
 
-# Ensure Godot editor settings match local SDK paths if not already present
-if [ ! -f "$HOME/.config/godot/editor_settings-4.6.tres" ]; then
-  mkdir -p "$HOME/.config/godot"
-  cat > "$HOME/.config/godot/editor_settings-4.6.tres" <<EOF
+# Always ensure Godot editor settings point to current SDK paths
+mkdir -p "$HOME/.config/godot"
+cat > "$HOME/.config/godot/editor_settings-4.6.tres" <<EOF
 [gd_resource type="EditorSettings" format=3]
 
 [resource]
@@ -68,10 +69,37 @@ export/android/debug_keystore = "${HOME}/.android/debug.keystore"
 export/android/debug_keystore_user = "androiddebugkey"
 export/android/debug_keystore_pass = "android"
 EOF
-fi
+
+# For true optimized --export-release APK/AAB builds when no production keystore is configured,
+# generate a disposable ephemeral keystore in /tmp (never stored inside the repo, deleted on exit).
+EPHEMERAL_KS=""
+cleanup_ks() {
+  if [ -n "$EPHEMERAL_KS" ] && [ -f "$EPHEMERAL_KS" ]; then
+    rm -f "$EPHEMERAL_KS"
+  fi
+}
+trap cleanup_ks EXIT
+
+ensure_release_keystore() {
+  if [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH}" ]; then
+    echo "==> Using provided release keystore for signing."
+    return
+  fi
+  EPHEMERAL_KS="/tmp/shelflife_ephemeral_release.keystore"
+  rm -f "$EPHEMERAL_KS"
+  echo "==> Generating ephemeral signing keystore in /tmp for optimized --export-release build..."
+  keytool -genkeypair -noprompt -keystore "$EPHEMERAL_KS" \
+    -storepass shelflife_rel -alias shelflife_release -keypass shelflife_rel \
+    -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname "CN=Shelf Life Community Build,O=Shelf Life,C=US" >/dev/null 2>&1
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$EPHEMERAL_KS"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_USER="shelflife_release"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="shelflife_rel"
+}
 
 echo "==> Running Godot headless import..."
 "$GODOT_BIN" --headless --path "$REPO_ROOT" --import
+find "$REPO_ROOT/android/build/res" -name '*.import' -delete 2>/dev/null || true
 
 if [ "$BUILD_MODE" = "debug" ] || [ "$BUILD_MODE" = "all" ]; then
   echo "==> Exporting debug APK..."
@@ -79,23 +107,15 @@ if [ "$BUILD_MODE" = "debug" ] || [ "$BUILD_MODE" = "all" ]; then
 fi
 
 if [ "$BUILD_MODE" = "release" ] || [ "$BUILD_MODE" = "all" ]; then
-  echo "==> Exporting release APK..."
-  # Uses GODOT_ANDROID_KEYSTORE_RELEASE_* env vars if provided; otherwise exports unsigned release or debug-signed installable APK.
-  if [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH}" ]; then
-    "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-release "Android APK" "$OUT_DIR/ShelfLife-v${VERSION}.apk"
-  else
-    echo "==> No release keystore env set; signing installable release APK with debug keystore fallback for device sideloading."
-    "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-debug "Android APK" "$OUT_DIR/ShelfLife-v${VERSION}.apk"
-  fi
+  ensure_release_keystore
+  echo "==> Exporting optimized release APK..."
+  "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-release "Android APK" "$OUT_DIR/ShelfLife-v${VERSION}.apk"
 fi
 
 if [ "$BUILD_MODE" = "aab" ] || [ "$BUILD_MODE" = "all" ]; then
-  echo "==> Exporting Android App Bundle (AAB)..."
-  if [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH}" ]; then
-    "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-release "Android AAB" "$OUT_DIR/ShelfLife-v${VERSION}.aab"
-  else
-    "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-debug "Android AAB" "$OUT_DIR/ShelfLife-v${VERSION}.aab"
-  fi
+  ensure_release_keystore
+  echo "==> Exporting optimized release Android App Bundle (AAB)..."
+  "$GODOT_BIN" --headless --path "$REPO_ROOT" --export-release "Android AAB" "$OUT_DIR/ShelfLife-v${VERSION}.aab"
 fi
 
 echo "==> Build outputs:"

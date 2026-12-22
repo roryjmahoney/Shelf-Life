@@ -4,23 +4,25 @@ extends RefCounted
 ## Builds the concise half-height slide-up management drawers for the 5 bottom tabs:
 ## Build, Stock, Staff, Depts, and Goals (Achievements + Leaderboards).
 
-static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_refresh: Callable) -> void:
+static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_refresh: Callable, on_start_tap_place: Callable = Callable()) -> void:
 	_clear(body)
 	var state: StoreState = GameManager.state
 
 	var mode_row: GridContainer = GridContainer.new()
-	mode_row.columns = 3
-	mode_row.add_theme_constant_override("h_separation", 8)
-	mode_row.add_theme_constant_override("v_separation", 8)
+	mode_row.columns = 4
+	mode_row.add_theme_constant_override("h_separation", 6)
+	mode_row.add_theme_constant_override("v_separation", 6)
 	body.add_child(mode_row)
 
 	var modes: Array[Array] = [
-		["Inspect / Tap", "", ThemeBuilder.UMBER_MUTED],
+		["Inspect", "", ThemeBuilder.UMBER_MUTED],
 		["Buy Land", "buy_parcel", ThemeBuilder.FRESH_LEAF],
-		["Expand Shop", "expand_interior", ThemeBuilder.AWNING_TERRA],
+		["Expand", "expand_interior", ThemeBuilder.AWNING_TERRA],
 		["Backroom", "expand_backroom", ThemeBuilder.MUSTARD_TAG],
-		["Parking Bay", "parking", ThemeBuilder.DAIRY_COBALT],
-		["Remove Fixture", "remove", Color("#8C4040")],
+		["Parking", "parking", ThemeBuilder.DAIRY_COBALT],
+		["Add Door", "door", Color("#4D885B")],
+		["Wall", "wall", Color("#7D6B5D")],
+		["Remove", "remove", Color("#8C4040")],
 	]
 	for item: Array in modes:
 		var b: Button = Button.new()
@@ -28,7 +30,7 @@ static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_r
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var is_active: bool = (world_view.build_mode == str(item[1]))
 		ThemeBuilder.apply_button(b, (item[2] as Color) if is_active else ThemeBuilder.LINEN_WARM, ThemeBuilder.PAPER_CREAM if is_active else ThemeBuilder.ESPRESSO_INK, 12, 3)
-		b.add_theme_font_size_override("font_size", 19)
+		b.add_theme_font_size_override("font_size", 17)
 		var m_id: String = str(item[1])
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_tap", 0.05, -4.0)
@@ -64,7 +66,7 @@ static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_r
 		fl_row.add_child(fb)
 
 	# Quick Fixtures Placement Catalog (shows unlocked depts + storage + checkouts)
-	body.add_child(_section_label("Place Fixtures & Equipment (Auto-Place or Tap Tile)"))
+	body.add_child(_section_label("Place Fixtures & Equipment"))
 	for fd: Dictionary in DataRegistry.fixtures_list:
 		var dept_id: String = str(fd.get("dept", ""))
 		if dept_id != "" and not state.unlocked_departments.has(dept_id):
@@ -72,7 +74,7 @@ static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_r
 		var card: PanelContainer = PanelContainer.new()
 		card.add_theme_stylebox_override("panel", ThemeBuilder.make_panel(ThemeBuilder.LINEN_WARM, 12, 2, 2))
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 
 		var icon_tr: TextureRect = TextureRect.new()
@@ -99,12 +101,24 @@ static func populate_build(body: VBoxContainer, world_view: StoreWorldView, on_r
 		row.add_child(info)
 
 		var cost: float = float(fd.get("cost", 0.0))
-		var place_btn: Button = Button.new()
-		place_btn.text = ThemeBuilder.fmt_money(cost)
-		place_btn.disabled = state.cash < cost
-		place_btn.add_theme_font_size_override("font_size", 19)
-		ThemeBuilder.apply_button(place_btn, ThemeBuilder.FRESH_LEAF, ThemeBuilder.PAPER_CREAM, 10, 3)
 		var def_id: String = str(fd["id"])
+		if on_start_tap_place.is_valid():
+			var tap_btn: Button = Button.new()
+			tap_btn.text = "Tap"
+			tap_btn.disabled = state.cash < cost
+			tap_btn.add_theme_font_size_override("font_size", 17)
+			ThemeBuilder.apply_button(tap_btn, ThemeBuilder.DAIRY_COBALT, ThemeBuilder.PAPER_CREAM, 10, 3)
+			tap_btn.pressed.connect(func() -> void:
+				AudioManager.play_sfx("ui_tap", 0.05, -4.0)
+				on_start_tap_place.call(def_id)
+			)
+			row.add_child(tap_btn)
+
+		var place_btn: Button = Button.new()
+		place_btn.text = "Auto %s" % ThemeBuilder.fmt_money(cost)
+		place_btn.disabled = state.cash < cost
+		place_btn.add_theme_font_size_override("font_size", 17)
+		ThemeBuilder.apply_button(place_btn, ThemeBuilder.FRESH_LEAF, ThemeBuilder.PAPER_CREAM, 10, 3)
 		place_btn.pressed.connect(func() -> void:
 			GameManager.action_quick_place_fixture(def_id)
 			on_refresh.call()
@@ -208,10 +222,16 @@ static func populate_staff(body: VBoxContainer, on_refresh: Callable) -> void:
 	for rd: Dictionary in DataRegistry.roles_list:
 		var rid: String = str(rd.get("id", ""))
 		var count: int = state.count_employees_by_role(rid)
+		var upgradeable_emp: Dictionary = {}
+		for e: Dictionary in state.employees:
+			if str(e.get("role", "")) == rid and int(e.get("level", 1)) < EmployeeSystem.MAX_LEVEL:
+				upgradeable_emp = e
+				break
+
 		var card: PanelContainer = PanelContainer.new()
 		card.add_theme_stylebox_override("panel", ThemeBuilder.make_panel(ThemeBuilder.LINEN_WARM, 12, 2, 2))
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 
 		var portrait: TextureRect = TextureRect.new()
@@ -237,17 +257,35 @@ static func populate_staff(body: VBoxContainer, on_refresh: Callable) -> void:
 		info.add_child(desc)
 		row.add_child(info)
 
+		var btn_col: VBoxContainer = VBoxContainer.new()
+		btn_col.add_theme_constant_override("separation", 4)
 		var h_cost: float = float(rd.get("hire_cost", 100.0))
 		var hire_btn: Button = Button.new()
-		hire_btn.text = "Hire\n%s" % ThemeBuilder.fmt_money(h_cost)
+		hire_btn.text = "Hire %s" % ThemeBuilder.fmt_money(h_cost)
 		hire_btn.disabled = state.cash < h_cost
-		hire_btn.add_theme_font_size_override("font_size", 16)
+		hire_btn.add_theme_font_size_override("font_size", 15)
 		ThemeBuilder.apply_button(hire_btn, Color(str(rd.get("color", "#3B8C52"))), ThemeBuilder.PAPER_CREAM, 10, 3)
 		hire_btn.pressed.connect(func() -> void:
 			GameManager.action_hire_employee(rid)
 			on_refresh.call()
 		)
-		row.add_child(hire_btn)
+		btn_col.add_child(hire_btn)
+
+		if not upgradeable_emp.is_empty():
+			var cur_lvl: int = int(upgradeable_emp.get("level", 1))
+			var up_cost: int = GameManager.emps.get_upgrade_cost(upgradeable_emp, DataRegistry.roles)
+			var up_btn: Button = Button.new()
+			up_btn.text = "Lv %d→%d (%s)" % [cur_lvl, cur_lvl + 1, ThemeBuilder.fmt_money(up_cost)]
+			up_btn.disabled = state.cash < up_cost
+			up_btn.add_theme_font_size_override("font_size", 14)
+			ThemeBuilder.apply_button(up_btn, ThemeBuilder.MUSTARD_TAG, ThemeBuilder.ESPRESSO_INK, 10, 2)
+			var emp_id: int = int(upgradeable_emp["id"])
+			up_btn.pressed.connect(func() -> void:
+				GameManager.action_upgrade_employee(emp_id)
+				on_refresh.call()
+			)
+			btn_col.add_child(up_btn)
+		row.add_child(btn_col)
 		body.add_child(card)
 
 static func populate_depts(body: VBoxContainer, on_refresh: Callable) -> void:

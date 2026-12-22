@@ -77,11 +77,10 @@ jobs:
 
       - name: Build APK & AAB
         env:
-          ANDROID_HOME: ${{ runner.temp }}/../tools/android-sdk
           APP_VERSION: "1.0.0"
         run: |
           export ANDROID_HOME="$HOME/tools/android-sdk"
-          export JAVA_HOME="${JAVA_HOME}"
+          unset ANDROID_SDK_ROOT || true
           ./tools/build_android.sh all
 
       - name: Upload Android Artifacts

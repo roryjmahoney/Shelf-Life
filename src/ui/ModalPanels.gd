@@ -165,6 +165,35 @@ static func build_settings_modal(on_close: Callable, on_slot_loaded: Callable) -
 	)
 	v.add_child(hap)
 
+	# Graphics Quality selector
+	var gq_lbl: Label = Label.new()
+	gq_lbl.text = "Graphics Quality"
+	gq_lbl.add_theme_font_size_override("font_size", 20)
+	gq_lbl.add_theme_color_override("font_color", ThemeBuilder.ESPRESSO_INK)
+	v.add_child(gq_lbl)
+	var gq_row: HBoxContainer = HBoxContainer.new()
+	gq_row.add_theme_constant_override("separation", 8)
+	var cur_gq: String = str(SaveManager.settings.get("graphics_quality", "high"))
+	var gq_buttons: Dictionary = {}
+	for q_id: String in ["low", "medium", "high"]:
+		var qb: Button = Button.new()
+		qb.text = q_id.capitalize()
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var active: bool = (cur_gq == q_id)
+		ThemeBuilder.apply_button(qb, ThemeBuilder.FRESH_LEAF if active else ThemeBuilder.LINEN_WARM, ThemeBuilder.PAPER_CREAM if active else ThemeBuilder.ESPRESSO_INK, 10, 3)
+		gq_buttons[q_id] = qb
+		var q_sel: String = q_id
+		qb.pressed.connect(func() -> void:
+			SaveManager.settings["graphics_quality"] = q_sel
+			SaveManager.save_settings()
+			AudioManager.play_sfx("ui_tap", 0.05, -4.0)
+			for k: String in gq_buttons.keys():
+				var act: bool = (k == q_sel)
+				ThemeBuilder.apply_button(gq_buttons[k] as Button, ThemeBuilder.FRESH_LEAF if act else ThemeBuilder.LINEN_WARM, ThemeBuilder.PAPER_CREAM if act else ThemeBuilder.ESPRESSO_INK, 10, 3)
+		)
+		gq_row.add_child(qb)
+	v.add_child(gq_row)
+
 	# Play Games Services panel
 	var gpgs_card: PanelContainer = PanelContainer.new()
 	gpgs_card.add_theme_stylebox_override("panel", ThemeBuilder.make_panel(ThemeBuilder.LINEN_WARM, 14, 2, 2))
@@ -240,6 +269,57 @@ static func build_settings_modal(on_close: Callable, on_slot_loaded: Callable) -
 		AudioManager.play_sfx("ui_tap", 0.05, -2.0)
 	)
 	v.add_child(save_now)
+	return overlay
+
+static func build_cloud_conflict_modal(local_summary: String, cloud_summary: String, on_keep_local: Callable, on_use_cloud: Callable) -> Control:
+	var overlay: ColorRect = _make_backdrop()
+	var card: PanelContainer = _make_centered_card(overlay, 860.0)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	card.add_child(v)
+
+	var t: Label = Label.new()
+	t.text = "Cloud Save Conflict"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var fd: Font = ThemeBuilder.font_display()
+	if fd != null:
+		t.add_theme_font_override("font", fd)
+	t.add_theme_font_size_override("font_size", 32)
+	t.add_theme_color_override("font_color", ThemeBuilder.AWNING_TERRA)
+	v.add_child(t)
+
+	var desc: Label = Label.new()
+	desc.text = "Two versions of your store were found. Choose which save to keep:"
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 20)
+	desc.add_theme_color_override("font_color", ThemeBuilder.ESPRESSO_INK)
+	v.add_child(desc)
+
+	v.add_child(_kv_row("This Device", local_summary, ThemeBuilder.FRESH_LEAF))
+	v.add_child(_kv_row("Google Cloud", cloud_summary, ThemeBuilder.DAIRY_COBALT))
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var bl: Button = Button.new()
+	bl.text = "Keep Local"
+	bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(bl, ThemeBuilder.FRESH_LEAF, ThemeBuilder.PAPER_CREAM, 12, 4)
+	bl.pressed.connect(func() -> void:
+		overlay.queue_free()
+		on_keep_local.call()
+	)
+	var bc: Button = Button.new()
+	bc.text = "Use Cloud"
+	bc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeBuilder.apply_button(bc, ThemeBuilder.DAIRY_COBALT, ThemeBuilder.PAPER_CREAM, 12, 4)
+	bc.pressed.connect(func() -> void:
+		overlay.queue_free()
+		on_use_cloud.call()
+	)
+	row.add_child(bl)
+	row.add_child(bc)
+	v.add_child(row)
 	return overlay
 
 static func _make_backdrop() -> ColorRect:

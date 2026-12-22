@@ -127,6 +127,28 @@ func _test_all_15_departments(reg: Node) -> void:
 	grid.place_fixture_free(state, "cafe_table", 27, 47, "", 0, fdefs)
 	assert_true(not dept_sys.find_food_court_seat(state, fdefs).is_empty(), "Food court cafe table restores customer patience")
 
+	# Partition wall toggle safety
+	assert_true(grid.toggle_wall_safe(state, 26, 47, "sw", "wall"), "Added interior partition wall safely")
+	assert_true(state.get_wall(26, 47, "sw") == "wall", "Partition wall stored cleanly")
+	assert_true(grid.toggle_wall_safe(state, 26, 47, "sw", ""), "Removed interior partition wall cleanly")
+
+	# Cycle product across all 3 products in snacks_beverages using GameManager helper
+	var gm: Node = root.get_node("GameManager")
+	gm.call("new_game", 1)
+	var gst: StoreState = gm.get("state") as StoreState
+	var shelf_id: int = -1
+	for f: Dictionary in gst.fixtures:
+		if str(f.get("def_id", "")) == "snack_gondola":
+			shelf_id = int(f["id"])
+			break
+	assert_true(shelf_id >= 0, "Found starter snack gondola for product cycling")
+	var seen_pids: Dictionary = {}
+	seen_pids[str(gst.get_fixture_by_id(shelf_id).get("product_id", ""))] = true
+	for _c: int in range(3):
+		var np: String = str(gm.call("action_cycle_fixture_product", shelf_id))
+		seen_pids[np] = true
+	assert_true(seen_pids.size() == 3, "Cycled shelf cleanly through all 3 snacks_beverages products (got %d)" % seen_pids.size())
+
 func _test_employees_and_automation(reg: Node) -> void:
 	print("\n[5] All 8 Employees & Automation Loop")
 	var state: StoreState = StoreState.new()

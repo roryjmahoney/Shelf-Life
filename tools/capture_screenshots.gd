@@ -29,6 +29,7 @@ func _capture() -> void:
 	gm.call("new_game", 1)
 	var main: Node = load("res://scenes/MainGameScene.tscn").instantiate()
 	root.add_child(main)
+	main.call("set_debug_ui_hidden", true)
 	await _wait_frames(5)
 	for _i: int in range(35):
 		gm.call("step_simulation", 0.1)
@@ -80,43 +81,79 @@ func _capture() -> void:
 	await _wait_frames(6)
 	_save("04_supermarket_depts_drawer.png")
 
-	# 5. Massive Stage 7 Supercenter Overview (structured aisles across all 15 depts, checkout bank, parking & dock!)
+	# 5. Massive Stage 7 Supercenter Overview (30x27 = 810 interior tiles, zoned department floors, 50+ fixtures!)
 	main.call("close_drawer")
-	st.cash = 950000.0
+	st.cash = 1200000.0
 	for _p: int in range(6):
-		for py: int in range(4, 1, -1):
+		for py: int in range(4, 0, -1):
 			for px: int in range(1, 5):
 				grid.buy_parcel(st, px, py)
-	# Clear the old tiny backroom interior walls so the expanded floor flows seamlessly into one grand hall!
+	# Clear old starter backroom interior walls so the expanded floor flows seamlessly
 	for oy: int in range(43, 45):
 		for ox: int in range(25, 29):
 			st.set_tile(ox, oy, StoreState.TileType.INTERIOR)
-			st.set_floor(ox, oy, "floor_oak")
+			st.set_floor(ox, oy, "floor_marble")
 	st.wall_edges.clear()
-	grid.expand_rect(st, Rect2i(14, 24, 28, 25), StoreState.TileType.INTERIOR, "floor_oak", fdefs)
-	grid.upgrade_all_interior_floors(st, "floor_oak")
-	grid.expand_rect(st, Rect2i(18, 20, 14, 4), StoreState.TileType.BACKROOM, "floor_pine", fdefs)
+	grid.expand_rect(st, Rect2i(13, 22, 30, 27), StoreState.TileType.INTERIOR, "floor_terrazzo", fdefs)
+	grid.expand_rect(st, Rect2i(18, 18, 16, 4), StoreState.TileType.BACKROOM, "floor_pine", fdefs)
+	# Apply architectural department floor zoning!
+	for y: int in range(22, 49):
+		for x: int in range(13, 43):
+			if st.get_tile(x, y) != StoreState.TileType.INTERIOR:
+				continue
+			if x >= 25 and x <= 29:
+				st.set_floor(x, y, "floor_marble") # Grand central avenue
+			elif y <= 31 and x <= 24:
+				st.set_floor(x, y, "floor_checker") # Bakery / Deli / Butcher bistro strip
+			elif y >= 39 and x >= 31:
+				st.set_floor(x, y, "floor_checker") # Food Court & Cafe
+			elif y <= 36 and x >= 34:
+				st.set_floor(x, y, "floor_slate") # Electronics wing
+			elif x >= 30:
+				st.set_floor(x, y, "floor_oak") # Apparel & Furniture showroom
+			else:
+				st.set_floor(x, y, "floor_terrazzo") # Fresh Produce, Dairy & Grocery market
 	grid.rebuild_shell_walls(st)
 	st.set_wall(23, 48, "sw", "double_door")
 	st.set_wall(24, 48, "sw", "double_door")
 	st.set_wall(29, 48, "sw", "double_door")
 	st.set_wall(30, 48, "sw", "double_door")
-	for px2: int in range(16, 30, 2):
+	for px2: int in range(15, 31, 2):
 		grid.expand_tile(st, px2, 50, StoreState.TileType.PARKING, "parking")
-	gm.call("action_build_door", 21, 20, "nw", "dock")
+	gm.call("action_build_door", 21, 18, "nw", "dock")
 	for dd: Dictionary in reg.get("departments_list") as Array:
 		gm.call("action_unlock_department", str(dd["id"]))
-	# Place curated aisles filling the supercenter floor harmoniously!
+
+	# Clear starter fixtures and place a balanced, lush 50+ fixture supercenter floor plan!
+	st.fixtures.clear()
 	var curated: Array[Array] = [
-		["checkout_self", 20, 46], ["checkout_lane", 23, 46], ["checkout_lane", 26, 46], ["checkout_express", 30, 46],
-		["produce_bin", 17, 42], ["greens_island", 17, 39], ["produce_bin", 17, 36],
-		["bakery_oven", 17, 31], ["pastry_case", 19, 31], ["deli_counter", 22, 31], ["meat_counter", 25, 31],
-		["dairy_case", 29, 31], ["chest_freezer", 32, 31], ["upright_freezer", 35, 31],
-		["snack_gondola", 22, 39], ["bev_cooler", 24, 39], ["grocery_shelf", 22, 36], ["household_rack", 24, 36],
-		["clothing_rack", 30, 39], ["clothing_rack", 32, 39], ["pharmacy_counter", 36, 39],
-		["electronics_display", 35, 35], ["furniture_showroom", 30, 35], ["garden_rack", 38, 42],
-		["food_court_counter", 34, 44], ["cafe_table", 32, 43], ["cafe_table", 36, 43], ["cafe_table", 34, 42],
-		["storage_rack", 20, 22], ["storage_rack", 23, 22], ["cold_storage", 27, 22],
+		# Checkout bank facing double doors
+		["checkout_self", 19, 46], ["checkout_self", 21, 46], ["checkout_lane", 23, 46],
+		["checkout_lane", 25, 46], ["checkout_lane", 27, 46], ["checkout_express", 30, 46], ["checkout_express", 32, 46],
+		# Fresh Produce & Orchard wing
+		["produce_bin", 15, 43], ["greens_island", 17, 43], ["produce_bin", 15, 40], ["greens_island", 17, 40],
+		["produce_bin", 15, 37], ["greens_island", 17, 37],
+		# Grocery & Snacks Gondola aisles
+		["snack_gondola", 20, 41], ["bev_cooler", 22, 41], ["snack_gondola", 20, 38], ["bev_cooler", 22, 38],
+		["grocery_shelf", 20, 35], ["grocery_shelf", 22, 35], ["household_rack", 20, 32], ["household_rack", 22, 32],
+		# Bakery, Deli, Meat & Cold Wall
+		["bakery_oven", 15, 29], ["bakery_oven", 17, 29], ["pastry_case", 15, 26], ["pastry_case", 17, 26],
+		["deli_counter", 20, 26], ["deli_counter", 22, 26], ["meat_counter", 25, 26], ["meat_counter", 27, 26],
+		["dairy_case", 30, 26], ["dairy_case", 32, 26], ["chest_freezer", 15, 23], ["upright_freezer", 18, 23],
+		["upright_freezer", 21, 23], ["chest_freezer", 24, 23],
+		# Tech Wing (Slate floor)
+		["electronics_display", 35, 25], ["electronics_display", 38, 25],
+		["electronics_display", 35, 29], ["electronics_display", 38, 29],
+		["pharmacy_counter", 35, 33], ["pharmacy_counter", 38, 33],
+		# Apparel, Furniture & Garden Wing (Warm Oak)
+		["clothing_rack", 31, 31], ["clothing_rack", 33, 31], ["clothing_rack", 31, 34], ["clothing_rack", 33, 34],
+		["furniture_showroom", 31, 37], ["furniture_showroom", 34, 37],
+		["garden_rack", 39, 38], ["garden_rack", 41, 38],
+		# Food Court & Cafe Terrace
+		["food_court_counter", 35, 44], ["food_court_counter", 38, 44],
+		["cafe_table", 34, 41], ["cafe_table", 37, 41], ["cafe_table", 40, 41], ["cafe_table", 37, 46],
+		# Backroom logistics
+		["storage_rack", 20, 20], ["storage_rack", 23, 20], ["storage_rack", 26, 20], ["cold_storage", 30, 20],
 	]
 	for item: Array in curated:
 		var def_id: String = str(item[0])
@@ -124,7 +161,8 @@ func _capture() -> void:
 		var did: String = str(fdef.get("dept", ""))
 		var pid: String = ""
 		if did != "":
-			pid = str(((reg.get("products_by_dept") as Dictionary)[did][0] as Dictionary)["id"])
+			var prods: Array = (reg.get("products_by_dept") as Dictionary)[did] as Array
+			pid = str((prods[int(item[1] + item[2]) % prods.size()] as Dictionary)["id"])
 		if st.get_fixture_at(int(item[1]), int(item[2])).is_empty():
 			grid.place_fixture_free(st, def_id, int(item[1]), int(item[2]), pid, 24, fdefs)
 	st.recompute_derived_metrics(fdefs)
@@ -150,12 +188,12 @@ func _capture() -> void:
 	depts.evaluate_stage(st, reg.get("stages_list") as Array)
 	ach_sys.evaluate_all(st, reg.get("achievements_list") as Array)
 	nav.mark_dirty()
-	for _c: int in range(48):
+	for _c: int in range(60):
 		custs.spawn_customer(st, grid, nav, pdefs, fdefs)
 	for _i: int in range(30):
 		gm.call("step_simulation", 0.1)
 	main.call("_refresh_hud")
-	main.get("camera").call("snap_to_grid", 27.0, 39.0, 0.44)
+	main.get("camera").call("snap_to_grid", 27.5, 36.5, 0.41)
 	await _wait_frames(8)
 	_save("05_supercenter_overview.png")
 
