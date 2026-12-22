@@ -1,0 +1,41 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+export_credentials.cfg
+
+# Build outputs
+build/
+*.apk
+*.aab
+*.apks
+*.pck
+*.ipa
+
+# Keystores & secrets (NEVER commit!)
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+config/gpgs_config.json
+!config/gpgs_config.example.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# Temporary capture scratch
+tools/tmp/
+*.log

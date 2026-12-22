@@ -1,0 +1,21 @@
+{
+  "enabled": false,
+  "game_id": "000000000000",
+  "note": "Copy to config/gpgs_config.json (gitignored) and populate real Google Play Console IDs. See docs/GOOGLE_PLAY_SETUP.md.",
+  "achievements": {
+    "open_for_business": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "youre_hired": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "breaking_ground": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "making_a_living": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "packed_house": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "fully_automated": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "retail_giant": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID",
+    "from_nothing_to_everything": "REPLACE_WITH_GPGS_ACHIEVEMENT_ID"
+  },
+  "leaderboards": {
+    "lifetime_revenue": "REPLACE_WITH_GPGS_LEADERBOARD_ID",
+    "store_size": "REPLACE_WITH_GPGS_LEADERBOARD_ID",
+    "total_customers_served": "REPLACE_WITH_GPGS_LEADERBOARD_ID",
+    "daily_profit": "REPLACE_WITH_GPGS_LEADERBOARD_ID"
+  }
+}
